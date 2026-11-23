@@ -24,10 +24,17 @@ var (
 	countPattern = regexp.MustCompile(`/N\s+(\d+)`)
 )
 
+// maxInflated bounds the total size of the object streams one document may
+// inflate to. Uploads are at most a few megabytes, so a legitimate file stays
+// far below it; a document that exceeds it is refused instead of exhausting
+// memory.
+const maxInflated = 64 << 20
+
 type document struct {
-	objects map[int][]byte // object number -> body (last definition wins)
-	roots   [][]byte
-	broken  bool // an object runs into the end of the file without endobj
+	objects  map[int][]byte // object number -> body (last definition wins)
+	roots    [][]byte
+	broken   bool // an object runs into the end of the file without endobj
+	inflated int  // bytes of object streams unpacked so far
 }
 
 // HasPages reports whether pdf-lib would load the document and find at
@@ -64,21 +71,37 @@ func (d *document) encrypted(data []byte) bool {
 
 func parse(data []byte) *document {
 	d := &document{objects: map[int][]byte{}}
+	// nextEnd is the offset of the first "endobj" at or after the previous
+	// header, so headers that share a terminator do not each rescan the file.
+	nextEnd, scanned := -1, 0
 	for _, loc := range objectHeader.FindAllSubmatchIndex(data, -1) {
 		n, _ := strconv.Atoi(string(data[loc[2]:loc[3]]))
 		start := loc[1]
-		end := bytes.Index(data[start:], []byte("endobj"))
-		if end < 0 {
-			// pdf-lib fails to parse an unterminated object.
+		if nextEnd < start {
+			end := bytes.Index(data[start:], []byte("endobj"))
+			if end < 0 {
+				// pdf-lib fails to parse an unterminated object.
+				d.broken = true
+				break
+			}
+			nextEnd = start + end
+		}
+		body := data[start:nextEnd]
+		// Object bodies of a real document do not overlap, so together they
+		// are no longer than the file. Headers crafted to share one distant
+		// terminator would each be searched in full; refuse such a document.
+		if scanned += len(body); scanned > 4*len(data) {
 			d.broken = true
 			break
 		}
-		body := data[start : start+end]
 		d.objects[n] = body
 		if typ := typePattern.FindSubmatch(dictionary(body)); typ != nil {
 			switch string(typ[1]) {
 			case "ObjStm":
 				d.unpack(body)
+				if d.broken {
+					return d
+				}
 			case "XRef":
 				d.roots = append(d.roots, dictionary(body))
 			}
@@ -138,7 +161,13 @@ func (d *document) unpack(body []byte) {
 	if err != nil {
 		return
 	}
-	plain, _ := io.ReadAll(r)
+	budget := maxInflated - d.inflated
+	plain, _ := io.ReadAll(io.LimitReader(r, int64(budget)+1))
+	if len(plain) > budget {
+		d.broken = true
+		return
+	}
+	d.inflated += len(plain)
 	firstOffset, _ := strconv.Atoi(string(first[1]))
 	n, _ := strconv.Atoi(string(count[1]))
 	if firstOffset > len(plain) {
