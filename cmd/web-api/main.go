@@ -46,7 +46,8 @@ func run() error {
 	if c.GoogleClientID != "" && c.GoogleClientSecret != "" && c.GoogleRedirectURI != "" {
 		app.Google = &google.Client{ClientID: c.GoogleClientID, ClientSecret: c.GoogleClientSecret, RedirectURI: c.GoogleRedirectURI}
 	}
-	server := &http.Server{Addr: c.Address(), Handler: app.Handler(), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 90 * time.Second}
+	server := &http.Server{Addr: c.Address(), Handler: app.Handler(), ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout: 2 * time.Minute, WriteTimeout: 5 * time.Minute, IdleTimeout: 90 * time.Second}
 	failure := make(chan error, 1)
 	go func() {
 		logger.Info("web API listening", "address", c.Address())
