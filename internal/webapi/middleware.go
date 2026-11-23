@@ -79,7 +79,7 @@ func (s *Server) observe(next http.Handler) http.Handler {
 			if status == 0 {
 				status = http.StatusOK
 			}
-			attributes := []any{"request_id", id, "method", r.Method, "path", r.URL.RequestURI(), "status", status,
+			attributes := []any{"request_id", id, "method", r.Method, "path", r.URL.Path, "status", status,
 				"duration_ms", float64(time.Since(started).Microseconds()) / 1000}
 			if observed.actorID != 0 {
 				attributes = append(attributes, "actor_user_id", observed.actorID)
