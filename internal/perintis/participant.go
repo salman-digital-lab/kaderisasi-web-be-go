@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -64,15 +65,11 @@ func (s *Service) write(ctx context.Context, fn func(*World) error) error {
 }
 
 func (w *World) requireMonth(month string) error {
-	for _, m := range ReportMonths(w.Now) {
-		if m == month {
-			return nil
-		}
+	if slices.Contains(ReportMonths(w.Now), month) {
+		return nil
 	}
 	return fail(404, "Bulan laporan tidak tersedia.")
 }
-
-// ---- me & profiles ---------------------------------------------------------------
 
 func (s *Service) Me(ctx context.Context, user int32) (Me, error) {
 	w, err := s.read(ctx)
@@ -129,8 +126,6 @@ func (s *Service) MenteeProfile(ctx context.Context, viewer, mentee int32) (Full
 	return w.FullProfile(ctx, mentee, !isMentor)
 }
 
-// ---- mentee: lapbul ------------------------------------------------------------------
-
 func (s *Service) MyJournals(ctx context.Context, user int32) ([]JournalListItem, error) {
 	w, err := s.read(ctx)
 	if err != nil {
@@ -153,21 +148,21 @@ func revisionDueAt(j *dbgen.PerintisJournal) *time.Time {
 func editability(j *dbgen.PerintisJournal, month string, now time.Time) (bool, *string) {
 	if j != nil && j.Status == "revision_requested" {
 		if due := revisionDueAt(j); due != nil && now.After(*due) {
-			return false, strPtr("Batas perbaikan 7 hari sudah lewat.")
+			return false, new("Batas perbaikan 7 hari sudah lewat.")
 		}
 		return true, nil
 	}
 	if j != nil && j.Status != "draft" {
-		return false, strPtr("Sudah terkirim. Isian hanya bisa dibaca kecuali mentor meminta perbaikan.")
+		return false, new("Sudah terkirim. Isian hanya bisa dibaca kecuali mentor meminta perbaikan.")
 	}
 	if j != nil && j.ReopenReason != nil {
 		return true, nil
 	}
 	switch Window(month, now) {
 	case "upcoming":
-		return false, strPtr("Belum dibuka. Lapbul dibuka tanggal 1.")
+		return false, new("Belum dibuka. Lapbul dibuka tanggal 1.")
 	case "locked":
-		return false, strPtr("Terkunci sejak tanggal 12. Hubungi pengelola bila perlu dibuka kembali.")
+		return false, new("Terkunci sejak tanggal 12. Hubungi pengelola bila perlu dibuka kembali.")
 	}
 	return true, nil
 }
@@ -236,7 +231,7 @@ func (w *World) journalDetail(ctx context.Context, user int32, month string) (Jo
 	}
 	canEdit, reason := editability(j, month, w.Now)
 	if j == nil && canEdit && p.Category == nil {
-		canEdit, reason = false, strPtr(missingCategory)
+		canEdit, reason = false, new(missingCategory)
 	}
 	out := JournalDetail{Month: month, Category: auto.Category, Window: Window(month, w.Now), AutoData: auto,
 		PreviousTargets: previous, CanEdit: canEdit, LockedReason: reason}
@@ -314,7 +309,6 @@ func (w *World) editableJournal(ctx context.Context, user int32, month string) (
 	return j, err
 }
 
-// SaveJournalInput is the draft autosave body.
 type SaveJournalInput struct {
 	Revision         int32   `json:"revision"`
 	Answers          Answers `json:"answers"`
@@ -508,7 +502,7 @@ func (s *Service) SubmitJournal(ctx context.Context, user int32, month string) (
 			j.SubmittedAt = timestamptz(w.Now)
 			j.IsLate = j.ReopenReason == nil && Window(month, w.Now) == "late"
 			if trigger := FlagTrigger(pulse, j.WantsContact); trigger != "" {
-				j.FlagTrigger, j.FlagStatus = strPtr(trigger), strPtr("open")
+				j.FlagTrigger, j.FlagStatus = new(trigger), new("open")
 				j.FlagDueAt = timestamptz(w.Now.AddDate(0, 0, 3))
 			}
 		}
@@ -538,8 +532,6 @@ func (s *Service) ReadResponse(ctx context.Context, user int32, month string) er
 		return err
 	})
 }
-
-// ---- mentor ------------------------------------------------------------------------
 
 func (w *World) monthOrCurrent(month string) (string, error) {
 	if month == "" {
@@ -716,7 +708,6 @@ func (w *World) mentorReaderView(ctx context.Context, user int32, j dbgen.Perint
 	return out, err
 }
 
-// RespondInput is the mentor's response and decision.
 type RespondInput struct {
 	Appreciation    string `json:"appreciation"`
 	Text            string `json:"text"`
@@ -797,7 +788,7 @@ func (s *Service) HandleFlag(ctx context.Context, user, id int32, note string) (
 		j.FlagHandledBy, j.FlagPrivateNote = &user, &text
 		// An escalated flag stays with the pengelola; only an open one becomes handled.
 		if status == "open" {
-			j.FlagStatus, j.FlagHandledAt = strPtr("handled"), timestamptz(w.Now)
+			j.FlagStatus, j.FlagHandledAt = new("handled"), timestamptz(w.Now)
 		}
 		if j, err = SaveJournal(ctx, w.Q, j); err != nil {
 			return err
@@ -808,8 +799,6 @@ func (s *Service) HandleFlag(ctx context.Context, user, id int32, note string) (
 	})
 	return out, err
 }
-
-// ---- laporan mentoring -------------------------------------------------------------
 
 func (s *Service) MyReports(ctx context.Context, user int32) ([]ReportListItem, error) {
 	w, err := s.read(ctx)
@@ -910,7 +899,6 @@ func (w *World) editableReport(ctx context.Context, user int32, month string) (d
 	return r, err
 }
 
-// SaveReportInput is the mentor's report draft.
 type SaveReportInput struct {
 	SessionDate       *string `json:"sessionDate"`
 	Mode              string  `json:"mode"`
@@ -964,14 +952,14 @@ func (s *Service) SaveReport(ctx context.Context, user int32, month string, in S
 			photos = append(photos, File{Key: p.Key, Name: p.Name, Mime: p.Mime, Size: p.Size})
 		}
 		r.SessionDate, r.Mode = date, in.Mode
-		r.LocationOrLink = strPtr(strings.TrimSpace(in.LocationOrLink))
+		r.LocationOrLink = new(strings.TrimSpace(in.LocationOrLink))
 		code := CurriculumFor(w.GroupTingkat(user), month).Code
 		r.CurriculumCode = &code
 		r.DeviationReason = nil
 		if !in.FollowsCurriculum {
 			r.DeviationReason = nilIfEmpty(deref(in.DeviationReason))
 		}
-		r.Summary = strPtr(strings.TrimSpace(in.Summary))
+		r.Summary = new(strings.TrimSpace(in.Summary))
 		if r.Photos, err = json.Marshal(photos); err != nil {
 			return err
 		}
@@ -980,7 +968,7 @@ func (s *Service) SaveReport(ctx context.Context, user int32, month string, in S
 			r.CaseNote, r.CaseStatus = note, nil
 			r.FollowupBy, r.FollowupAt, r.FollowupNote = nil, pgtype.Timestamptz{}, nil
 			if note != nil {
-				r.CaseStatus = strPtr("open")
+				r.CaseStatus = new("open")
 			}
 		}
 		if _, err := SaveReport(ctx, w.Q, r); err != nil {
@@ -1060,8 +1048,6 @@ func (s *Service) UploadPhoto(ctx context.Context, user int32, in FilePayload) (
 	}
 	return File{Key: key, Name: strings.TrimSpace(in.Name), Mime: mime, Size: int64(len(data))}, nil
 }
-
-// ---- koordinator -------------------------------------------------------------------
 
 func (s *Service) CoordinatorOverview(ctx context.Context, user int32, month string) (CoordinatorOverview, error) {
 	w, err := s.read(ctx)
@@ -1146,7 +1132,6 @@ func (s *Service) CoordinatorOverview(ctx context.Context, user int32, month str
 	return CoordinatorOverview{Month: month, Rows: rows}, nil
 }
 
-// ReviewInput is the koordinator's decision on a report.
 type ReviewInput struct {
 	Decision     string `json:"decision"`
 	Appreciation string `json:"appreciation"`
@@ -1203,7 +1188,7 @@ func (s *Service) ReviewReport(ctx context.Context, user, id int32, in ReviewInp
 			} else {
 				r.Status = "returned"
 			}
-			r.ReviewAppreciation, r.ReviewNote, r.ReviewerKind = &appreciation, &note, strPtr("public")
+			r.ReviewAppreciation, r.ReviewNote, r.ReviewerKind = &appreciation, &note, new("public")
 			r.ReviewedBy, r.ReviewedAt, r.ReviewReadAt = &user, timestamptz(w.Now), pgtype.Timestamptz{}
 		default:
 			return fail(422, "Pilih keputusan.")
@@ -1216,8 +1201,6 @@ func (s *Service) ReviewReport(ctx context.Context, user, id int32, in ReviewInp
 	})
 	return out, err
 }
-
-// ---- files -----------------------------------------------------------------------------
 
 var journalKey = regexp.MustCompile(`^perintis/journals/(\d+)/[^/]+$`)
 var reportKey = regexp.MustCompile(`^perintis/reports/(\d+)/[^/]+$`)

@@ -13,12 +13,12 @@ func TestLocaleCompareMatchesNode(t *testing.T) {
 	alphabet := []string{"a", "B", "b", "A", "_", "-", "1", "9", "Z", "z", " ", "é", "E", ".", "Id", "id", "ID", "section_name", "sectionId", "maxSizeMB", "max_files", "x10", "x9"}
 	r := rand.New(rand.NewSource(9))
 	lists := [][]string{{"section_name", "sectionId", "id", "fields", "navigation", "accessMode", "settings", "version", "maxFiles", "maxSizeMB", "accept", "customMessage", "defaultTarget", "optionValue", "questionKey", "helpText", "defaultValue"}}
-	for i := 0; i < 400; i++ {
+	for range 400 {
 		n := 2 + r.Intn(8)
 		list := make([]string, n)
 		for j := range list {
 			k := ""
-			for l := 0; l < 1+r.Intn(3); l++ {
+			for range 1 + r.Intn(3) {
 				k += alphabet[r.Intn(len(alphabet))]
 			}
 			list[j] = k

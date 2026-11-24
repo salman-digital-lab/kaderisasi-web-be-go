@@ -5,6 +5,7 @@ import "testing"
 func TestLoad(t *testing.T) {
 	base := map[string]string{"APP_KEY": "synthetic-test-key-never-use", "DB_HOST": "localhost", "DB_USER": "user", "DB_DATABASE": "db", "PORT": "", "RESET_PASSWORD_URL": "http://localhost:3000/reset", "MAIL_FROM": "noreply@example.test", "SMTP_HOST": "localhost", "SMTP_PORT": "2525"}
 	set := func(t *testing.T, overrides map[string]string) {
+		t.Helper()
 		for k, v := range base {
 			t.Setenv(k, v)
 		}

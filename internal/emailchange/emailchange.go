@@ -99,7 +99,6 @@ type Pending struct {
 	ExpiresAt time.Time
 }
 
-// Confirmed is the member after the change.
 type Confirmed struct {
 	User     dbgen.PublicUser
 	OldEmail string
@@ -299,8 +298,7 @@ func (s Service) Confirm(ctx context.Context, token string) (Confirmed, error) {
 			return cancel(ErrInvalidToken)
 		}
 		if err := s.ensureFree(ctx, q, user.ID, open.NewEmail); err != nil {
-			var refusal *Error
-			if errors.As(err, &refusal) {
+			if _, ok := errors.AsType[*Error](err); ok {
 				return cancel(err)
 			}
 			return err
@@ -345,7 +343,6 @@ func (s Service) PendingFor(ctx context.Context, userID int32) (*Pending, error)
 	return &pending, nil
 }
 
-// Cancel withdraws the member's open request, if any.
 func (s Service) Cancel(ctx context.Context, userID int32) error {
 	return dbgen.New(s.Pool).CancelOpenEmailChange(ctx, dbgen.CancelOpenEmailChangeParams{Now: ts(s.now()), UserID: userID})
 }
@@ -366,7 +363,7 @@ func (s Service) ensureFree(ctx context.Context, q *dbgen.Queries, userID int32,
 
 func (s Service) codeHash(userID int32, newEmail, code string) string {
 	mac := hmac.New(sha256.New, []byte(s.Key))
-	fmt.Fprintf(mac, "email-change:%d:%s:%s", userID, newEmail, code)
+	_, _ = fmt.Fprintf(mac, "email-change:%d:%s:%s", userID, newEmail, code)
 	return hex.EncodeToString(mac.Sum(nil))
 }
 

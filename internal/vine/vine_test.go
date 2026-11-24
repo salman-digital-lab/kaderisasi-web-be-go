@@ -3,6 +3,7 @@ package vine
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"math/rand"
 	"os/exec"
 	"reflect"
@@ -27,7 +28,7 @@ func emailCorpus() []string {
 		"a!#$%&'*+-/=?^_`{|}~@b.co", "a(b)@c.co", "a,b@c.co", "a\x00b@c.co", "a@b.c\to", "a@b.c o", "a@b.co\u00a0", "a@b.co\u2028"}
 	alphabet := []rune("ab.@-_\"\\ +éü😀AZ09\t,ｂ")
 	r := rand.New(rand.NewSource(7))
-	for i := 0; i < 3000; i++ {
+	for range 3000 {
 		n := 1 + r.Intn(12)
 		b := make([]rune, n)
 		for j := range b {
@@ -78,7 +79,8 @@ func TestVineInteroperability(t *testing.T) {
 		value, err := Validate(input, schemas[c.Schema]...)
 		want := expected.Cases[i]
 		if want.Issues != nil {
-			got, ok := err.(*Error)
+			got := &Error{}
+			ok := errors.As(err, &got)
 			if !ok || !sameJSON(got.Issues, want.Issues) || got.Error() != want.Message {
 				t.Errorf("%s %s: got %v %+v, want %+v", c.Schema, c.Data, value, err, want.Issues)
 			}

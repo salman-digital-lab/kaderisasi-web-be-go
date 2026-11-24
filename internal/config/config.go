@@ -109,7 +109,7 @@ func value(key, fallback string) string {
 // list splits a comma-separated setting, dropping blanks.
 func list(value string) []string {
 	items := []string{}
-	for _, item := range strings.Split(value, ",") {
+	for item := range strings.SplitSeq(value, ",") {
 		if item = strings.TrimSpace(item); item != "" {
 			items = append(items, item)
 		}

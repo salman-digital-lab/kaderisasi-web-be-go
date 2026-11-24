@@ -2,6 +2,7 @@ package vine
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 	"unicode/utf16"
 )
@@ -36,7 +37,7 @@ func IsEmail(s string) bool {
 		}
 		return quotedUserUTF8(u[1 : len(u)-1])
 	}
-	for _, part := range strings.Split(user, ".") {
+	for part := range strings.SplitSeq(user, ".") {
 		u := utf16.Encode([]rune(part))
 		if len(u) == 0 {
 			return false
@@ -123,10 +124,8 @@ func isFQDN(domain string) bool {
 	if !tldValid(tld) {
 		return false
 	}
-	for _, c := range tld {
-		if jsWhitespace(c) {
-			return false
-		}
+	if slices.ContainsFunc(tld, jsWhitespace) {
+		return false
 	}
 	allDigits := len(tld) > 0
 	for _, c := range tld {

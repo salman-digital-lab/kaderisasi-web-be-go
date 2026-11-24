@@ -43,11 +43,12 @@ func all(r *http.Request) (js.Value, error) {
 	if err != nil {
 		return js.Value{}, err
 	}
-	if body.Kind == 'o' {
+	switch body.Kind {
+	case 'o':
 		for _, k := range body.Keys {
 			put(&out, k, body.Fields[k])
 		}
-	} else if body.Kind == 'a' {
+	case 'a':
 		for i, item := range body.Items {
 			put(&out, strconv.Itoa(i), item)
 		}
@@ -67,7 +68,7 @@ func put(o *js.Value, k string, v js.Value) {
 // key becomes an array.
 func orderedQuery(raw string, emptyToNull bool) js.Value {
 	out := js.Value{Kind: 'o', Fields: map[string]js.Value{}}
-	for _, pair := range strings.Split(raw, "&") {
+	for pair := range strings.SplitSeq(raw, "&") {
 		if pair == "" {
 			continue
 		}
@@ -218,11 +219,11 @@ type rawPart struct {
 // lower-cased; values keep everything after the colon and leading spaces.
 func splitMultipart(body []byte, boundary string) ([]rawPart, error) {
 	delimiter := []byte("--" + boundary)
-	start := bytes.Index(body, delimiter)
-	if start < 0 {
+	_, after, ok := bytes.Cut(body, delimiter)
+	if !ok {
 		return nil, errors.New("Part terminated early due to unexpected end of multipart data")
 	}
-	rest := body[start+len(delimiter):]
+	rest := after
 	var parts []rawPart
 	for {
 		if bytes.HasPrefix(rest, []byte("--")) {
@@ -234,7 +235,7 @@ func splitMultipart(body []byte, boundary string) ([]rawPart, error) {
 			return nil, errors.New("Part terminated early due to unexpected end of multipart data")
 		}
 		headers := map[string]string{}
-		for _, line := range strings.Split(string(rest[:headerEnd]), "\r\n") {
+		for line := range strings.SplitSeq(string(rest[:headerEnd]), "\r\n") {
 			key, value, ok := strings.Cut(line, ":")
 			if !ok {
 				continue
@@ -261,8 +262,7 @@ func parseMultipart(r *http.Request) (js.Value, error) {
 		return out, &bodyError{http.StatusBadRequest, "Exception", "Invalid multipart request"}
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(nil, r.Body, multipartLimit))
-	var tooLarge *http.MaxBytesError
-	if errors.As(err, &tooLarge) {
+	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 		return out, &bodyError{http.StatusRequestEntityTooLarge, "Exception", "request entity too large"}
 	}
 	if err != nil {

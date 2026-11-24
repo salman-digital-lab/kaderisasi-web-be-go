@@ -4,6 +4,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,8 +22,8 @@ func clientIP(r *http.Request) string {
 	addresses := []string{host}
 	if forwarded := r.Header.Values("X-Forwarded-For"); len(forwarded) > 0 {
 		parts := strings.Split(strings.Join(forwarded, ","), ",")
-		for i := len(parts) - 1; i >= 0; i-- {
-			if p := strings.TrimSpace(parts[i]); p != "" {
+		for _, part := range slices.Backward(parts) {
+			if p := strings.TrimSpace(part); p != "" {
 				addresses = append(addresses, p)
 			}
 		}
@@ -95,14 +96,8 @@ func (t *certificateThrottle) wrap(next http.Handler) http.Handler {
 		count, resetAt := bucket.count, bucket.resetAt
 		t.mu.Unlock()
 
-		remaining := t.limit - count
-		if remaining < 0 {
-			remaining = 0
-		}
-		retryAfter := int64(math.Ceil(float64(resetAt-now) / 1000))
-		if retryAfter < 1 {
-			retryAfter = 1
-		}
+		remaining := max(t.limit-count, 0)
+		retryAfter := max(int64(math.Ceil(float64(resetAt-now)/1000)), 1)
 		h := w.Header()
 		h.Set("RateLimit-Limit", strconv.Itoa(t.limit))
 		h.Set("RateLimit-Remaining", strconv.Itoa(remaining))

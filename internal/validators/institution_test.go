@@ -31,8 +31,7 @@ func TestEducationHistoryNeedsInstitution(t *testing.T) {
 				t.Fatalf("%s %s: %v", name, raw, err)
 			}
 			got := ""
-			var invalid *vine.Error
-			if errors.As(EducationInstitutions(payload), &invalid) {
+			if invalid, ok := errors.AsType[*vine.Error](EducationInstitutions(payload)); ok {
 				got = invalid.Issues[0].Field
 			}
 			if got != want {

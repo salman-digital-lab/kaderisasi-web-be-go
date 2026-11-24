@@ -87,6 +87,7 @@ func fill(q Question) any {
 }
 
 func raw(t *testing.T, v any) json.RawMessage {
+	t.Helper()
 	b, err := json.Marshal(v)
 	if err != nil {
 		t.Fatal(err)
@@ -95,6 +96,7 @@ func raw(t *testing.T, v any) json.RawMessage {
 }
 
 func validInput(t *testing.T, choices ...string) Input {
+	t.Helper()
 	f := Current()
 	in := Input{Choices: choices}
 	in.Answers.Common = map[string]json.RawMessage{}

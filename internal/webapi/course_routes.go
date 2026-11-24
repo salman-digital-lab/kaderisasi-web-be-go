@@ -45,7 +45,6 @@ var errCourseNotFound = errors.New("COURSE_NOT_FOUND")
 
 var courseIDPattern = regexp.MustCompile(`^[1-9]\d*$`)
 
-// courseIdentifier validates a raw route parameter.
 func courseIdentifier(raw string) (int32, error) {
 	if !courseIDPattern.MatchString(raw) {
 		return 0, errCourseNotFound
@@ -106,12 +105,12 @@ func courseSummary(id int32, title, summary string, minimum int32, total, comple
 }
 
 // positiveQuery is coursePagination's positive().
-func positiveQuery(values []string, fallback, max float64) float64 {
+func positiveQuery(values []string, fallback, limit float64) float64 {
 	n := catalog.QueryNumber(values, math.NaN())
 	if n != math.Trunc(n) || math.IsInf(n, 0) || n <= 0 {
 		return fallback
 	}
-	return math.Min(n, max)
+	return math.Min(n, limit)
 }
 
 func (s *Server) courses(w http.ResponseWriter, r *http.Request) {
@@ -409,8 +408,6 @@ func (s *Server) downloadDocument(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write(file)
 	})
 }
-
-// --- certificates ------------------------------------------------------------
 
 // certificateError is respondWithCertificateError.
 func certificateError(w http.ResponseWriter, kind string) {

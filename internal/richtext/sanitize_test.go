@@ -43,7 +43,7 @@ func generated(n int) []string {
 	out := make([]string, n)
 	for i := range out {
 		var b strings.Builder
-		for j := 0; j < 1+r.Intn(14); j++ {
+		for range 1 + r.Intn(14) {
 			b.WriteString(parts[r.Intn(len(parts))])
 		}
 		out[i] = b.String()

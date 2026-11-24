@@ -86,8 +86,7 @@ func decodeP3ri(r *http.Request, into any, limit int64) error {
 }
 
 func (s *Server) p3riFailure(w http.ResponseWriter, err error) {
-	var failure *p3ri.Error
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*p3ri.Error](err); ok {
 		writeJSON(w, failure.Status, message{failure.Message})
 		return
 	}

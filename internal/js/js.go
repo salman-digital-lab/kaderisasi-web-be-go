@@ -6,6 +6,7 @@ package js
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"sort"
@@ -51,8 +52,7 @@ func Number(s string) float64 {
 			return n
 		}
 	}
-	switch strings.TrimLeft(s, "+-") {
-	case "Infinity":
+	if strings.TrimLeft(s, "+-") == "Infinity" {
 		if strings.HasPrefix(s, "-") {
 			return math.Inf(-1)
 		}
@@ -68,7 +68,7 @@ func Number(s string) float64 {
 	}
 	n, err := strconv.ParseFloat(s, 64)
 	if err != nil {
-		if e, ok := err.(*strconv.NumError); ok && e.Err == strconv.ErrRange {
+		if errors.Is(err, strconv.ErrRange) {
 			return n
 		}
 		return math.NaN()
@@ -181,7 +181,7 @@ func parseValue(d *json.Decoder) (Value, error) {
 	case json.Number:
 		f, err := strconv.ParseFloat(string(v), 64)
 		if err != nil {
-			if e, ok := err.(*strconv.NumError); !ok || e.Err != strconv.ErrRange {
+			if !errors.Is(err, strconv.ErrRange) {
 				return Value{}, err
 			}
 		}
@@ -242,7 +242,6 @@ func ObjectKeyOrder(keys []string) []string {
 	return append(ints, rest...)
 }
 
-// Get returns an object field and whether it is present.
 func (v Value) Get(key string) (Value, bool) {
 	if v.Kind != 'o' {
 		return Value{}, false
@@ -314,7 +313,7 @@ func (v Value) write(b *bytes.Buffer) {
 func Quote(s string) []byte {
 	b := make([]byte, 0, len(s)+2)
 	b = append(b, '"')
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		c := s[i]
 		switch {
 		case c == '"':

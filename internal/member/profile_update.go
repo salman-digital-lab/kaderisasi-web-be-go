@@ -13,7 +13,7 @@ import (
 // Kaderisasi is helpers/kaderisasi_profile.ts for a validated
 // extra_data.kaderisasi_path object: participation means "present", even null.
 func Kaderisasi(path js.Value) (level int, badges []string) {
-	has := func(k string) (js.Value, bool) { return path.Get(k) }
+	has := path.Get
 	badges = []string{}
 	for _, item := range []struct {
 		key, label string

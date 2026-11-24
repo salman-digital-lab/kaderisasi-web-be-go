@@ -57,14 +57,12 @@ func insertUser(t *testing.T, pool *pgxpool.Pool, email string, password *string
 	return u
 }
 
-func ptr(s string) *string { return &s }
-
 func TestResolveGoogleAccount(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
 
 	t.Run("preserves pre-migration no_account accounts", func(t *testing.T) {
-		user := insertUser(t, pool, address(), ptr("$scrypt$hash"), "no_account", nil)
+		user := insertUser(t, pool, address(), new("$scrypt$hash"), "no_account", nil)
 		got, created, err := ResolveGoogleAccount(ctx, pool, google.Identity{Email: *user.Email, Name: "Google name"})
 		if err != nil || created || got.ID != user.ID || *got.Password != "$scrypt$hash" || got.AccountStatus != "no_account" {
 			t.Fatalf("%+v created=%v %v", got, created, err)
@@ -72,7 +70,7 @@ func TestResolveGoogleAccount(t *testing.T) {
 	})
 
 	t.Run("repeat sign-in keeps user, password, member id and profile", func(t *testing.T) {
-		user := insertUser(t, pool, address(), ptr("$scrypt$original"), "active", ptr("original-"+hex.EncodeToString([]byte(address()))[:8]))
+		user := insertUser(t, pool, address(), new("$scrypt$original"), "active", new("original-"+hex.EncodeToString([]byte(address()))[:8]))
 		if _, err := pool.Exec(ctx, `INSERT INTO profiles (user_id, name, badges, whatsapp) VALUES ($1, 'Original profile', '["SSC-4"]', '0812345')`, user.ID); err != nil {
 			t.Fatal(err)
 		}
@@ -116,7 +114,7 @@ func TestResolveGoogleAccount(t *testing.T) {
 
 	t.Run("matches mixed case; refuses inactive and ambiguous accounts", func(t *testing.T) {
 		email := address()
-		user := insertUser(t, pool, strings.ToUpper(email), ptr("unchanged"), "active", nil)
+		user := insertUser(t, pool, strings.ToUpper(email), new("unchanged"), "active", nil)
 		got, _, err := ResolveGoogleAccount(ctx, pool, google.Identity{Email: email, Name: "Google"})
 		if err != nil || got.ID != user.ID {
 			t.Fatalf("mixed case: %+v %v", got, err)
@@ -125,7 +123,7 @@ func TestResolveGoogleAccount(t *testing.T) {
 		if _, _, err := ResolveGoogleAccount(ctx, pool, google.Identity{Email: email, Name: "Google"}); err == nil || err.Error() != "GOOGLE_ACCOUNT_INACTIVE" {
 			t.Fatalf("inactive: %v", err)
 		}
-		insertUser(t, pool, email, ptr("other"), "active", nil)
+		insertUser(t, pool, email, new("other"), "active", nil)
 		if _, _, err := ResolveGoogleAccount(ctx, pool, google.Identity{Email: email, Name: "Google"}); err == nil || err.Error() != "GOOGLE_EMAIL_PASSWORD_REQUIRED" {
 			t.Fatalf("ambiguous: %v", err)
 		}

@@ -155,6 +155,7 @@ func wantStatus(t *testing.T, err error, status int) {
 }
 
 func must[T any](t *testing.T) func(T, error) T {
+	t.Helper()
 	return func(v T, err error) T {
 		t.Helper()
 		if err != nil {
@@ -241,7 +242,7 @@ func TestParticipantWorkflows(t *testing.T) {
 		Targets: []string{"Jika pagi, maka baca", "Jika Subuh, maka tilawah", "Jika Ahad, maka rencana"}, S3a: text("Waktu perjalanan"),
 		S5aPages: &pages, S5aVerse: text("Al-Insyirah 5–6"), S5b: text("Dhuha"), S5cKinds: []string{"Tenaga"}, S6: text("Citra"),
 		S8aChanged: &changed, S8b: []string{"Makan"}}
-	low := Pulse{Energy: p(2), Academic: p(1), Finance: p(3), Relation: p(4)}
+	low := Pulse{Energy: new(int16(2)), Academic: new(int16(1)), Finance: new(int16(3)), Relation: new(int16(4))}
 	saved := must[JournalDetail](t)(f.svc.SaveJournal(ctx, 1, "2026-12-01", SaveJournalInput{Revision: 0, Answers: Answers{S1b: text("draf")}, Pulse: low}))
 	if saved.Journal == nil || saved.Journal.Revision != 1 || saved.Journal.Status != "draft" {
 		t.Fatalf("draft: %+v", saved.Journal)
@@ -345,7 +346,7 @@ func TestParticipantWorkflows(t *testing.T) {
 	// escalation: Bima asks for contact; after three days the flag escalates
 	bima := Answers{S1b: text("a"), S1c: text("b"), S2b: text("c"), Targets: []string{"1", "2", "3"}, S3a: text("d"),
 		S5aPages: &pages, S5aVerse: text("e"), S5b: text("f"), S5cKinds: []string{"Ilmu"}, S6: text("g")}
-	ok := Pulse{Energy: p(4), Academic: p(4), Finance: p(4), Relation: p(4)}
+	ok := Pulse{Energy: new(int16(4)), Academic: new(int16(4)), Finance: new(int16(4)), Relation: new(int16(4))}
 	must[JournalDetail](t)(f.svc.SaveJournal(ctx, 4, "2026-12-01", SaveJournalInput{Revision: 0, Answers: bima, Pulse: ok, WantsContact: true, HonestyConfirmed: true}))
 	bimaJournal := must[JournalDetail](t)(f.svc.SubmitJournal(ctx, 4, "2026-12-01")).Journal
 	f.now = f.now.AddDate(0, 0, 4)

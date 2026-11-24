@@ -140,8 +140,6 @@ func code(t *testing.T, err error) string {
 	return refusal.Code
 }
 
-func ptr(s string) *string { return &s }
-
 func TestPasswordMemberChangesEmailByLink(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -150,18 +148,18 @@ func TestPasswordMemberChangesEmailByLink(t *testing.T) {
 
 	_, err := f.svc.Start(ctx, id, "baru@example.test", nil)
 	is(t, err, ErrWrongPassword)
-	_, err = f.svc.Start(ctx, id, "baru@example.test", ptr("salah"))
+	_, err = f.svc.Start(ctx, id, "baru@example.test", new("salah"))
 	is(t, err, ErrWrongPassword)
-	_, err = f.svc.Start(ctx, id, "LAMA@example.test", ptr("Rahasia-2026!"))
+	_, err = f.svc.Start(ctx, id, "LAMA@example.test", new("Rahasia-2026!"))
 	is(t, err, ErrUnchanged)
-	_, err = f.svc.Start(ctx, id, "dipakai@example.test", ptr("Rahasia-2026!"))
+	_, err = f.svc.Start(ctx, id, "dipakai@example.test", new("Rahasia-2026!"))
 	is(t, err, ErrTaken)
 
-	first, err := f.svc.Start(ctx, id, "baru@example.test", ptr("Rahasia-2026!"))
+	first, err := f.svc.Start(ctx, id, "baru@example.test", new("Rahasia-2026!"))
 	if err != nil || first.Step != StepLink || first.Token == "" || first.Code != "" || first.OldEmail != "lama@example.test" {
 		t.Fatalf("start %+v %v", first, err)
 	}
-	_, err = f.svc.Start(ctx, id, "baru@example.test", ptr("Rahasia-2026!"))
+	_, err = f.svc.Start(ctx, id, "baru@example.test", new("Rahasia-2026!"))
 	is(t, err, ErrTooSoon)
 	if p, err := f.svc.PendingFor(ctx, id); err != nil || p == nil || p.Step != StepLink || p.NewEmail != "baru@example.test" {
 		t.Fatalf("pending %+v %v", p, err)
@@ -169,7 +167,7 @@ func TestPasswordMemberChangesEmailByLink(t *testing.T) {
 
 	// A newer request replaces the first; its link stops working.
 	f.advance(ResendAfter)
-	second, err := f.svc.Start(ctx, id, "baru2@example.test", ptr("Rahasia-2026!"))
+	second, err := f.svc.Start(ctx, id, "baru2@example.test", new("Rahasia-2026!"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -253,7 +251,7 @@ func TestExpiryAndChangesInTheMeantime(t *testing.T) {
 
 	t.Run("link expires", func(t *testing.T) {
 		id := f.user(t, "tautan@example.test", "Rahasia-2026!")
-		started, err := f.svc.Start(ctx, id, "tautan-baru@example.test", ptr("Rahasia-2026!"))
+		started, err := f.svc.Start(ctx, id, "tautan-baru@example.test", new("Rahasia-2026!"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -270,7 +268,7 @@ func TestExpiryAndChangesInTheMeantime(t *testing.T) {
 
 	t.Run("new email registered by someone else first", func(t *testing.T) {
 		id := f.user(t, "duluan@example.test", "Rahasia-2026!")
-		started, err := f.svc.Start(ctx, id, "rebutan@example.test", ptr("Rahasia-2026!"))
+		started, err := f.svc.Start(ctx, id, "rebutan@example.test", new("Rahasia-2026!"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -285,7 +283,7 @@ func TestExpiryAndChangesInTheMeantime(t *testing.T) {
 
 	t.Run("email changed by an admin first", func(t *testing.T) {
 		id := f.user(t, "admin-ubah@example.test", "Rahasia-2026!")
-		started, err := f.svc.Start(ctx, id, "anggota-ubah@example.test", ptr("Rahasia-2026!"))
+		started, err := f.svc.Start(ctx, id, "anggota-ubah@example.test", new("Rahasia-2026!"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -301,7 +299,7 @@ func TestExpiryAndChangesInTheMeantime(t *testing.T) {
 
 	t.Run("cancel", func(t *testing.T) {
 		id := f.user(t, "batal@example.test", "Rahasia-2026!")
-		started, err := f.svc.Start(ctx, id, "batal-baru@example.test", ptr("Rahasia-2026!"))
+		started, err := f.svc.Start(ctx, id, "batal-baru@example.test", new("Rahasia-2026!"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -350,10 +348,10 @@ func TestRequestLimitsCountCancelledRequests(t *testing.T) {
 	ctx := context.Background()
 	id := f.user(t, "batas@example.test", "Rahasia-2026!")
 	start := func() error {
-		_, err := f.svc.Start(ctx, id, "sasaran@example.test", ptr("Rahasia-2026!"))
+		_, err := f.svc.Start(ctx, id, "sasaran@example.test", new("Rahasia-2026!"))
 		return err
 	}
-	for i := 0; i < MaxPerHour; i++ {
+	for i := range MaxPerHour {
 		if err := start(); err != nil {
 			t.Fatalf("request %d: %v", i+1, err)
 		}

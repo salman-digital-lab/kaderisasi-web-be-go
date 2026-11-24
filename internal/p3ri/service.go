@@ -49,7 +49,6 @@ func (s *Service) now() time.Time {
 	return time.Now()
 }
 
-// FormView is the form with its open state.
 type FormView struct {
 	Form
 	IsOpen bool `json:"is_open"`

@@ -85,10 +85,8 @@ func mustForm() Form {
 	return f
 }
 
-// Current returns the hardcoded 1448 H form.
 func Current() Form { return form }
 
-// Open reports whether registrations are accepted at now.
 func (f Form) Open(now time.Time) bool {
 	return !now.Before(f.OpensAt) && now.Before(f.ClosesAt)
 }
@@ -108,7 +106,6 @@ type Answers struct {
 	Divisions map[string]map[string]any `json:"divisions"`
 }
 
-// File is an uploaded file referenced by a file question.
 type File struct {
 	Field string `json:"field"`
 	Key   string `json:"key"`

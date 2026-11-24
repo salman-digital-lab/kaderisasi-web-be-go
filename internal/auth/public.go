@@ -65,7 +65,7 @@ type publicClaims struct {
 // carry no `aud` and stay valid.
 func VerifyPublicAccess(key, token string, now time.Time) (PublicClaims, error) {
 	var claims publicClaims
-	_, err := jwt.ParseWithClaims(token, &claims, func(*jwt.Token) (interface{}, error) { return []byte(key), nil }, jwt.WithValidMethods([]string{"HS256"}), jwt.WithTimeFunc(func() time.Time { return now }))
+	_, err := jwt.ParseWithClaims(token, &claims, func(*jwt.Token) (any, error) { return []byte(key), nil }, jwt.WithValidMethods([]string{"HS256"}), jwt.WithTimeFunc(func() time.Time { return now }))
 	if err != nil || claims.UserID == nil {
 		return PublicClaims{}, errors.New("invalid learner token")
 	}

@@ -36,7 +36,6 @@ type File struct {
 
 func (s File) setOptional() File { s.Optional = true; return s }
 
-// OptionalFile returns s marked optional.
 func OptionalFile(s File) File { return s.setOptional() }
 
 // ParseBytes is the `bytes` package's parse for "<n><unit>" strings.

@@ -38,11 +38,9 @@ func (s *Server) registerForms() {
 // (debug stack frames are not reproduced).
 func uncaught(w http.ResponseWriter, err error) {
 	name := "Error"
-	var pg *pgconn.PgError
-	var typeError *certificate.TypeError
-	if errors.As(err, &pg) {
+	if _, ok := errors.AsType[*pgconn.PgError](err); ok {
 		name = "error" // node-postgres DatabaseError
-	} else if errors.As(err, &typeError) {
+	} else if _, ok := errors.AsType[*certificate.TypeError](err); ok {
 		name = "TypeError"
 	}
 	writeJSON(w, http.StatusInternalServerError, member.KV("message", err.Error(), "name", name, "status", http.StatusInternalServerError))
@@ -51,8 +49,7 @@ func uncaught(w http.ResponseWriter, err error) {
 // formFail is FormResponsesController.fail: a FormRequestError answers with
 // its status, anything else is uncaught.
 func formFail(w http.ResponseWriter, err error) {
-	var request *forms.RequestError
-	if errors.As(err, &request) {
+	if request, ok := errors.AsType[*forms.RequestError](err); ok {
 		writeJSON(w, request.Status, message{request.Message})
 		return
 	}
@@ -182,8 +179,7 @@ func isClubRegistrationUnique(err error) bool {
 
 func (s *Server) formRegister(w http.ResponseWriter, r *http.Request) {
 	body, err := parseBody(r)
-	var invalid *bodyError
-	if errors.As(err, &invalid) {
+	if invalid, ok := errors.AsType[*bodyError](err); ok {
 		writeJSON(w, invalid.status, member.KV("message", invalid.message, "name", invalid.name, "status", invalid.status))
 		return
 	}
@@ -371,8 +367,7 @@ func (s *Server) validateUsing(w http.ResponseWriter, r *http.Request, schema vi
 		return js.Value{}, false
 	}
 	payload, err := vine.ValidateObject(schema, body)
-	var invalid *vine.Error
-	if errors.As(err, &invalid) {
+	if invalid, ok := errors.AsType[*vine.Error](err); ok {
 		validationErrors(w, invalid)
 		return js.Value{}, false
 	}

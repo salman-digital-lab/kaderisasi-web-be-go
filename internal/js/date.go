@@ -1,6 +1,7 @@
 package js
 
 import (
+	"math"
 	"regexp"
 	"strconv"
 	"time"
@@ -18,7 +19,7 @@ var isoDate = regexp.MustCompile(`^([+-]\d{6}|\d{4})(?:-(\d{2})(?:-(\d{2}))?)?(?
 func ParseDate(v Value) (time.Time, bool) {
 	switch v.Kind {
 	case 'f':
-		if v.Number != v.Number || v.Number > 8.64e15 || v.Number < -8.64e15 {
+		if math.IsNaN(v.Number) || v.Number > 8.64e15 || v.Number < -8.64e15 {
 			return time.Time{}, false
 		}
 		return time.UnixMilli(int64(v.Number)), true

@@ -45,7 +45,7 @@ func (g gen) schema() map[string]any {
 	if g.r.Intn(3) == 0 {
 		sections = append(sections, map[string]any{"section_name": "profile_data", "fields": []any{}})
 	}
-	for i := 0; i < n; i++ {
+	for i := range n {
 		id := []string{"a", "b", "c", "d", "e"}[i]
 		section := map[string]any{"section_name": "Bagian " + id, "fields": []any{}}
 		if g.r.Intn(5) != 0 {
@@ -53,7 +53,7 @@ func (g gen) schema() map[string]any {
 			ids = append(ids, id)
 		}
 		fields := []any{}
-		for j := 0; j < 1+g.r.Intn(3); j++ {
+		for range 1 + g.r.Intn(3) {
 			kind := g.pick("text", "number", "radio", "select", "checkbox", "multiselect", "file", "education_history", "current_education", "textarea").(string)
 			field := map[string]any{"key": keys[g.r.Intn(len(keys))], "label": "Label " + kind, "required": g.r.Intn(2) == 0, "type": kind}
 			if g.r.Intn(2) == 0 {
@@ -134,7 +134,7 @@ func TestMatchesWebBe(t *testing.T) {
 			cases = append(cases, testCase{schema, map[string]any{}})
 		}
 	}
-	for i := 0; i < 3000; i++ {
+	for range 3000 {
 		schema := g.schema()
 		cases = append(cases, testCase{schema, g.submission(schema)})
 	}

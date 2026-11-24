@@ -10,6 +10,7 @@ import (
 	"compress/zlib"
 	"io"
 	"regexp"
+	"slices"
 	"strconv"
 )
 
@@ -44,7 +45,7 @@ func HasPages(data []byte) bool {
 		return false
 	}
 	doc := parse(data)
-	if doc.broken || doc.encrypted(data) {
+	if doc.broken || doc.encrypted() {
 		return false
 	}
 	root := doc.catalog()
@@ -60,7 +61,7 @@ func HasPages(data []byte) bool {
 	return ok && count > 0
 }
 
-func (d *document) encrypted(data []byte) bool {
+func (d *document) encrypted() bool {
 	for _, trailer := range d.roots {
 		if bytes.Contains(trailer, []byte("/Encrypt")) {
 			return true
@@ -127,18 +128,18 @@ func allIndexes(data, needle []byte) []int {
 
 // dictionary is the object's dictionary text (before any stream data).
 func dictionary(body []byte) []byte {
-	if i := bytes.Index(body, []byte("stream")); i >= 0 {
-		return body[:i]
+	if before, _, ok := bytes.Cut(body, []byte("stream")); ok {
+		return before
 	}
 	return body
 }
 
 func streamData(body []byte) []byte {
-	i := bytes.Index(body, []byte("stream"))
-	if i < 0 {
+	_, after, ok := bytes.Cut(body, []byte("stream"))
+	if !ok {
 		return nil
 	}
-	data := body[i+len("stream"):]
+	data := after
 	data = bytes.TrimLeft(data, "\r\n")
 	if j := bytes.LastIndex(data, []byte("endstream")); j >= 0 {
 		data = data[:j]
@@ -199,8 +200,8 @@ func (d *document) unpack(body []byte) {
 }
 
 func (d *document) catalog() []byte {
-	for i := len(d.roots) - 1; i >= 0; i-- {
-		if m := rootPattern.FindSubmatch(d.roots[i]); m != nil {
+	for _, v := range slices.Backward(d.roots) {
+		if m := rootPattern.FindSubmatch(v); m != nil {
 			n, _ := strconv.Atoi(string(m[1]))
 			if body, ok := d.objects[n]; ok {
 				return dictionary(body)

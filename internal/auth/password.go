@@ -30,7 +30,7 @@ func VerifyPassword(encoded, password string) bool {
 		return false
 	}
 	params := map[string]int{}
-	for _, part := range strings.Split(parts[2], ",") {
+	for part := range strings.SplitSeq(parts[2], ",") {
 		pair := strings.SplitN(part, "=", 2)
 		if len(pair) != 2 {
 			return false

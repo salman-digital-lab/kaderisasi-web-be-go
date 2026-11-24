@@ -178,7 +178,7 @@ func ValidateRouting(schema js.Value) []Issue {
 		}
 		index := -1
 		for i, item := range sections {
-			if strictEqual(item.ID, id) || (!hasID && false) {
+			if strictEqual(item.ID, id) {
 				index = i
 				break
 			}
@@ -373,36 +373,6 @@ func Route(schema js.Value, answers js.Value) ([]js.Value, error) {
 		}
 	}
 	return route, nil
-}
-
-// Prune is pruneFormAnswers: answers to skipped sections are dropped.
-func Prune(schema js.Value, answers js.Value) (js.Value, error) {
-	route, err := Route(schema, answers)
-	if err != nil {
-		return js.Value{}, err
-	}
-	skipped := map[string]bool{}
-	for _, s := range CustomSections(schema) {
-		reached := false
-		for _, r := range route {
-			reached = reached || strictEqual(r, s.ID)
-		}
-		if reached {
-			continue
-		}
-		for _, f := range fieldsOf(s.Value) {
-			k, _ := get(f, "key")
-			skipped[String(k)] = true
-		}
-	}
-	out := js.Value{Kind: 'o', Fields: map[string]js.Value{}}
-	for _, k := range answers.Keys {
-		if !skipped[k] {
-			out.Keys = append(out.Keys, k)
-			out.Fields[k] = answers.Fields[k]
-		}
-	}
-	return out, nil
 }
 
 var _ = strings.TrimSpace

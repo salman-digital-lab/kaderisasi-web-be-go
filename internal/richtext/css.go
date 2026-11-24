@@ -109,12 +109,10 @@ func stripComments(s string) string {
 		j := i + 2 + end + 2
 		before := i == 0 || isCSSSpace(s[i-1])
 		after := j >= len(s) || isCSSSpace(s[j])
-		if before || after {
-			s = s[:i] + s[j:]
-		} else {
-			// Kept verbatim; mark it so it is not found again.
+		if !before && !after {
 			return s[:j] + stripComments(s[j:])
 		}
+		s = s[:i] + s[j:]
 	}
 }
 

@@ -44,8 +44,6 @@ func (s *Server) registerMember() {
 	s.mux.HandleFunc("POST /v2/members/submit", s.submitMember)
 }
 
-// --- profile history -----------------------------------------------------
-
 type historyQuery struct {
 	page, perPage int64
 	search        string
@@ -54,7 +52,7 @@ type historyQuery struct {
 }
 
 func parseHistoryQuery(q js.Value) historyQuery {
-	positive := func(key string, fallback, max int64) int64 {
+	positive := func(key string, fallback, limit int64) int64 {
 		v, ok := q.Get(key)
 		if !ok {
 			return fallback
@@ -63,7 +61,7 @@ func parseHistoryQuery(q js.Value) historyQuery {
 		if math.IsNaN(n) || n != math.Trunc(n) || math.Abs(n) > 1<<53-1 || n <= 0 {
 			return fallback
 		}
-		return int64(math.Min(n, float64(max)))
+		return int64(math.Min(n, float64(limit)))
 	}
 	out := historyQuery{page: positive("page", 1, 1_000_000), perPage: positive("per_page", 6, 100)}
 	if scope, ok := q.Get("search_scope"); ok && scope.Kind == 's' && scope.String == "name" {
@@ -134,8 +132,6 @@ func (s *Server) profileHistory(w http.ResponseWriter, r *http.Request) {
 		"items", member.JSONB(items), "meta", member.KV("total", total, "current_page", q.page, "per_page", q.perPage, "last_page", last),
 		"summary", member.JSONB(summary))))
 }
-
-// --- achievements ----------------------------------------------------------
 
 var positiveID = regexp.MustCompile(`^[1-9]\d*$`)
 
@@ -221,8 +217,7 @@ func (s *Server) storeAchievement(w http.ResponseWriter, r *http.Request) {
 	}
 	user := learner(r)
 	payload, err := vine.ValidateObject(validators.Achievement, body)
-	var invalid *vine.Error
-	if errors.As(err, &invalid) {
+	if invalid, ok := errors.AsType[*vine.Error](err); ok {
 		badRequestValidation(w, invalid)
 		return
 	}
@@ -246,8 +241,8 @@ func (s *Server) storeAchievement(w http.ResponseWriter, r *http.Request) {
 	kind, _ := payload.Get("type")
 	created := member.Now()
 	typ := int32(kind.Number)
-	id, err := dbgen.New(s.Pool).CreateAchievement(r.Context(), dbgen.CreateAchievementParams{UserID: &user.ID, Name: ptr(str("name")),
-		Description: ptr(str("description")), AchievementDate: date, Type: &typ, Proof: &key, CreatedAt: member.Timestamp(created), UpdatedAt: member.Timestamp(created)})
+	id, err := dbgen.New(s.Pool).CreateAchievement(r.Context(), dbgen.CreateAchievementParams{UserID: &user.ID, Name: new(str("name")),
+		Description: new(str("description")), AchievementDate: date, Type: &typ, Proof: &key, CreatedAt: member.Timestamp(created), UpdatedAt: member.Timestamp(created)})
 	if err != nil {
 		failure(w, err)
 		return
@@ -256,8 +251,6 @@ func (s *Server) storeAchievement(w http.ResponseWriter, r *http.Request) {
 		"description", str("description"), "achievement_date", date.Time.Format("2006-01-02"), "type", kind.Number, "score", 0, "proof", key,
 		"status", 0, "created_at", member.ISO(created, s.Config.Location), "updated_at", member.ISO(created, s.Config.Location), "id", id)))
 }
-
-func ptr[T any](v T) *T { return &v }
 
 func (s *Server) updateAchievement(w http.ResponseWriter, r *http.Request) {
 	user := learner(r)
@@ -277,8 +270,7 @@ func (s *Server) updateAchievement(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	payload, err := vine.ValidateObject(validators.UpdateAchievement, body)
-	var invalid *vine.Error
-	if errors.As(err, &invalid) {
+	if invalid, ok := errors.AsType[*vine.Error](err); ok {
 		badRequestValidation(w, invalid)
 		return
 	}
@@ -329,16 +321,13 @@ func (s *Server) updateAchievement(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, member.KV("message", "UPDATE_DATA_SUCCESS", "data", updated))
 }
 
-// --- ruang curhat ------------------------------------------------------------
-
 func (s *Server) storeRuangCurhat(w http.ResponseWriter, r *http.Request) {
 	body, ok := s.body(w, r)
 	if !ok {
 		return
 	}
 	payload, err := vine.ValidateObject(validators.StoreRuangCurhat, body)
-	var invalid *vine.Error
-	if errors.As(err, &invalid) {
+	if invalid, ok := errors.AsType[*vine.Error](err); ok {
 		validationErrors(w, invalid) // validated before the try block
 		return
 	}
@@ -410,8 +399,6 @@ func (s *Server) ruangCurhatHistory(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, member.KV("messages", "GET_DATA_SUCCESS", "data", out))
 }
 
-// --- members/submit ------------------------------------------------------------
-
 func (s *Server) submitMember(w http.ResponseWriter, r *http.Request) {
 	body, ok := s.body(w, r)
 	if !ok {
@@ -424,8 +411,7 @@ func (s *Server) submitMember(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		err = s.unlistedProfileInstitutions(r.Context(), payload, nil)
 	}
-	var invalid *vine.Error
-	if errors.As(err, &invalid) {
+	if invalid, ok := errors.AsType[*vine.Error](err); ok {
 		writeJSON(w, http.StatusInternalServerError, struct {
 			Message string       `json:"message"`
 			Error   []vine.Issue `json:"error"`
@@ -442,8 +428,6 @@ func (s *Server) submitMember(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusCreated, message{"SUBMIT_SUCCESS"})
 }
-
-// --- notifications -----------------------------------------------------------
 
 type statusError struct {
 	status  int

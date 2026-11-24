@@ -112,7 +112,6 @@ func Activity(a dbgen.Activity, zone *time.Location) member.Object {
 		"certificate_template_id", a.CertificateTemplateID)
 }
 
-// Activities serializes a list of activities.
 func Activities(rows []dbgen.Activity, zone *time.Location) []member.Object {
 	out := make([]member.Object, len(rows))
 	for i, a := range rows {

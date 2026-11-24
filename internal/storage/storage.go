@@ -63,7 +63,6 @@ func (s *S3) Delete(ctx context.Context, key string) error {
 	return err
 }
 
-// ErrNotFound is a missing object.
 var ErrNotFound = errors.New("object not found")
 
 func (s *S3) Get(ctx context.Context, key string) ([]byte, string, error) {

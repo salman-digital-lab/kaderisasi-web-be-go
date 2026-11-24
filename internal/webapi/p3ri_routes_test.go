@@ -27,7 +27,7 @@ func TestP3riRoutesRequireLearner(t *testing.T) {
 func TestP3riFormIsPublic(t *testing.T) {
 	_, h := newTestServer(t)
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest("GET", "/v2/p3ri/form", nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v2/p3ri/form", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("got %d %s", rec.Code, rec.Body.String())
 	}
@@ -63,7 +63,7 @@ func TestP3riClosedRegistrationRejectsWrites(t *testing.T) {
 
 func TestP3riFilesOnlyServeOwnUploads(t *testing.T) {
 	_, h := newTestServer(t)
-	req := httptest.NewRequest("GET", "/v2/p3ri/files?key=p3ri/1448h/7/a.jpg", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v2/p3ri/files?key=p3ri/1448h/7/a.jpg", nil)
 	req.Header.Set("Authorization", "Bearer "+learnerToken(t, 42))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)

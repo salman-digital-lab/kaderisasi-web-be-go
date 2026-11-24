@@ -17,7 +17,7 @@ import (
 // supported is file-type's supportedExtensions.
 var supported = func() map[string]bool {
 	m := map[string]bool{}
-	for _, e := range strings.Fields(`jpg png apng gif webp flif xcf cr2 cr3 orf arw dng nef rw2 raf tif bmp icns jxr psd indd zip tar rar gz bz2 7z dmg mp4 mid mkv webm mov avi mpg mp2 mp3 m4a oga ogg ogv opus flac wav spx amr pdf epub elf macho exe swf rtf wasm woff woff2 eot ttf otf ttc ico flv ps xz sqlite nes crx xpi cab deb ar rpm Z lz cfb mxf mts blend bpg docx pptx xlsx 3gp 3g2 j2c jp2 jpm jpx mj2 aif qcp odt ods odp xml mobi heic cur ktx ape wv dcm ics glb pcap dsf lnk alias voc ac3 m4v m4p m4b f4v f4p f4b f4a mie asf ogm ogx mpc arrow shp aac mp1 it s3m xm ai skp avif eps lzh pgp asar stl chm 3mf zst jxl vcf jls pst dwg parquet class arj cpio ace avro icc fbx vsdx vtt apk drc lz4 potx xltx dotx xltm ott ots otp odg otg xlsm docm dotm potm pptm jar rm ppsm ppsx`) {
+	for e := range strings.FieldsSeq(`jpg png apng gif webp flif xcf cr2 cr3 orf arw dng nef rw2 raf tif bmp icns jxr psd indd zip tar rar gz bz2 7z dmg mp4 mid mkv webm mov avi mpg mp2 mp3 m4a oga ogg ogv opus flac wav spx amr pdf epub elf macho exe swf rtf wasm woff woff2 eot ttf otf ttc ico flv ps xz sqlite nes crx xpi cab deb ar rpm Z lz cfb mxf mts blend bpg docx pptx xlsx 3gp 3g2 j2c jp2 jpm jpx mj2 aif qcp odt ods odp xml mobi heic cur ktx ape wv dcm ics glb pcap dsf lnk alias voc ac3 m4v m4p m4b f4v f4p f4b f4a mie asf ogm ogx mpc arrow shp aac mp1 it s3m xm ai skp avif eps lzh pgp asar stl chm 3mf zst jxl vcf jls pst dwg parquet class arj cpio ace avro icc fbx vsdx vtt apk drc lz4 potx xltx dotx xltm ott ots otp odg otg xlsm docm dotm potm pptm jar rm ppsm ppsx`) {
 		m[e] = true
 	}
 	return m
@@ -244,14 +244,14 @@ func zipType(b []byte) *Type {
 			return zipped
 		case name == "[Content_Types].xml":
 			xml := string(data())
-			end := strings.Index(xml, `.main+xml"`)
-			if end == -1 {
+			before, _, ok := strings.Cut(xml, `.main+xml"`)
+			if !ok {
 				if strings.Contains(xml, `ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"`) {
 					return fromMime("application/vnd.ms-package.3dmanufacturing-3dmodel+xml")
 				}
 				return zipped
 			}
-			head := xml[:end]
+			head := before
 			if t := fromMime(head[strings.LastIndex(head, `"`)+1:]); t != nil {
 				return t
 			}

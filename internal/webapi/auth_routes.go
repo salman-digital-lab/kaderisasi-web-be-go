@@ -34,8 +34,7 @@ var emailRule = vine.String{Trim: true, Lower: true, Email: true}
 // The auth controllers answer every failure with 500 and this envelope:
 // Vine errors carry the first message and the list, anything else the error message.
 func failure(w http.ResponseWriter, err error) {
-	var invalid *vine.Error
-	if errors.As(err, &invalid) {
+	if invalid, ok := errors.AsType[*vine.Error](err); ok {
 		writeJSON(w, http.StatusInternalServerError, struct {
 			Message string       `json:"message"`
 			Error   []vine.Issue `json:"error"`
@@ -61,8 +60,7 @@ func (s *Server) input(w http.ResponseWriter, r *http.Request) (vine.Input, bool
 // bodyparser rejects.
 func (s *Server) body(w http.ResponseWriter, r *http.Request) (js.Value, bool) {
 	input, err := all(r)
-	var invalid *bodyError
-	if errors.As(err, &invalid) {
+	if invalid, ok := errors.AsType[*bodyError](err); ok {
 		// Adonis renders bodyparser exceptions through its error handler:
 		// message, name and status (debug builds add stack frames, not reproduced).
 		writeJSON(w, invalid.status, struct {
@@ -294,8 +292,7 @@ func (s *Server) googleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	refuse := func(err error) {
 		code := "GOOGLE_LOGIN_FAILED"
-		var refused *google.LoginError
-		if errors.As(err, &refused) {
+		if refused, ok := errors.AsType[*google.LoginError](err); ok {
 			code = refused.Code
 		} else {
 			s.logger().Warn("Google sign-in failed", "error", err.Error())

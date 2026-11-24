@@ -2,7 +2,6 @@ package webapi
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -35,7 +34,7 @@ func (u users) PublicUserByID(_ context.Context, id int32) (dbgen.PublicUser, er
 func newTestServer(t *testing.T) (*Server, http.Handler) {
 	t.Helper()
 	s := &Server{Config: config.Config{AppKey: testKey}, Users: users{42: {ID: 42, AccountStatus: "active"}},
-		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Now: func() time.Time { return testNow }}
+		Logger: slog.New(slog.DiscardHandler), Now: func() time.Time { return testNow }}
 	h := s.Handler()
 	learner := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		l, ok := LearnerFrom(r.Context())
@@ -48,6 +47,7 @@ func newTestServer(t *testing.T) (*Server, http.Handler) {
 }
 
 func learnerToken(t *testing.T, id int32) string {
+	t.Helper()
 	token, err := auth.SignPublicAccess(testKey, id, nil, testNow.Add(-time.Minute))
 	if err != nil {
 		t.Fatal(err)
@@ -58,7 +58,7 @@ func learnerToken(t *testing.T, id int32) string {
 func TestHealthAndRequestIDAreOwned(t *testing.T) {
 	_, h := newTestServer(t)
 	for _, id := range []string{"", "bad id with spaces", strings.Repeat("a", 129)} {
-		req := httptest.NewRequest("GET", "/health", nil)
+		req := httptest.NewRequest(http.MethodGet, "/health", nil)
 		req.Header.Set("X-Request-Id", id)
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
@@ -73,7 +73,7 @@ func TestHealthAndRequestIDAreOwned(t *testing.T) {
 
 func TestPreflightMatchesAdonisCors(t *testing.T) {
 	_, h := newTestServer(t)
-	req := httptest.NewRequest("OPTIONS", "/v2/profiles", nil)
+	req := httptest.NewRequest(http.MethodOptions, "/v2/profiles", nil)
 	req.Header.Set("Origin", "https://web.example")
 	req.Header.Set("Access-Control-Request-Method", "PUT")
 	req.Header.Set("Access-Control-Request-Headers", "Authorization, Content-Type")
@@ -95,7 +95,7 @@ func TestPreflightMatchesAdonisCors(t *testing.T) {
 	if rec.Code != 204 || rec.Header().Get("Access-Control-Allow-Origin") != "" {
 		t.Fatalf("disallowed method preflight: %d %v", rec.Code, rec.Header())
 	}
-	get := httptest.NewRequest("GET", "/health", nil)
+	get := httptest.NewRequest(http.MethodGet, "/health", nil)
 	get.Header.Set("Origin", "https://web.example")
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, get)
@@ -122,7 +122,7 @@ func TestLearnerAuthentication(t *testing.T) {
 	noExpiry, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{"userId": 42, "aud": auth.PublicAudience}).SignedString([]byte(testKey))
 	admin, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{"userId": 42, "aud": "kaderisasi-admin", "exp": testNow.Unix() + 900}).SignedString([]byte(testKey))
 	call := func(path, header, cookie string) *httptest.ResponseRecorder {
-		req := httptest.NewRequest("GET", path, nil)
+		req := httptest.NewRequest(http.MethodGet, path, nil)
 		if header != "" {
 			req.Header.Set("Authorization", header)
 		}

@@ -3,6 +3,7 @@ package validators
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"math/rand"
 	"os"
 	"os/exec"
@@ -42,7 +43,11 @@ var keys = []string{"name", "gender", "whatsapp", "province_id", "city_id", "bir
 
 func randomObject(r *rand.Rand, depth int) map[string]any {
 	o := map[string]any{}
-	for i := 0; i < r.Intn(7); i++ {
+	// The bound is redrawn before every iteration, as in the JS generator.
+	for i := 0; ; i++ {
+		if i >= r.Intn(7) {
+			break
+		}
 		o[keys[r.Intn(len(keys))]] = randomValue(r, depth)
 	}
 	return o
@@ -66,7 +71,7 @@ func TestValidatorsMatchWebBe(t *testing.T) {
 	var cases []testCase
 	for _, name := range names {
 		cases = append(cases, testCase{name, map[string]any{}})
-		for i := 0; i < 400; i++ {
+		for range 400 {
 			cases = append(cases, testCase{name, randomObject(r, 3)})
 		}
 	}
@@ -91,7 +96,8 @@ func TestValidatorsMatchWebBe(t *testing.T) {
 		parsed, _ := js.Parse(data)
 		value, err := vine.ValidateObject(All[c.Validator], parsed)
 		var got []byte
-		if invalid, ok := err.(*vine.Error); ok {
+		invalid := &vine.Error{}
+		if errors.As(err, &invalid) {
 			got, _ = json.Marshal(map[string]any{"issues": invalid.Issues})
 		} else {
 			got, _ = json.Marshal(map[string]any{"value": value})

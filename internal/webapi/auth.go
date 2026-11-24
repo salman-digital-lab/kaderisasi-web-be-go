@@ -15,7 +15,6 @@ import (
 type observationKey struct{}
 type learnerKey struct{}
 
-// Learner is the authenticated member for a request.
 type Learner struct {
 	User   dbgen.PublicUser
 	Claims auth.PublicClaims

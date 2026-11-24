@@ -38,7 +38,7 @@ var (
 
 func parseISO(s string, zone *time.Location) *time.Time {
 	datePart, timePart := s, ""
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		if s[i] == 'T' {
 			datePart, timePart = s[:i], s[i+1:]
 			break

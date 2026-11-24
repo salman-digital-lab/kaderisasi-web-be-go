@@ -108,13 +108,14 @@ func newTokenizer(cbs callbacks, input string) *tokenizer {
 }
 
 func (t *tokenizer) stateText(c byte) {
-	if c == '<' {
+	switch c {
+	case '<':
 		if t.index > t.sectionStart {
 			t.cbs.ontext(t.sectionStart, t.index)
 		}
 		t.state = sBeforeTagName
 		t.sectionStart = t.index
-	} else if c == '&' {
+	case '&':
 		t.startEntity()
 	}
 }
@@ -401,7 +402,8 @@ func (t *tokenizer) stateBeforeAttributeValue(c byte) {
 }
 
 func (t *tokenizer) handleInAttributeValue(c, quote byte) {
-	if c == quote {
+	switch c {
+	case quote:
 		t.cbs.onattribdata(t.sectionStart, t.index)
 		t.sectionStart = -1
 		q := quoteSingle
@@ -410,7 +412,7 @@ func (t *tokenizer) handleInAttributeValue(c, quote byte) {
 		}
 		t.cbs.onattribend(q, t.index+1)
 		t.state = sBeforeAttributeName
-	} else if c == '&' {
+	case '&':
 		t.startEntity()
 	}
 }
@@ -472,13 +474,13 @@ func (t *tokenizer) stateInDeclaration(c byte) {
 }
 
 func (t *tokenizer) stateBeforeComment(c byte) {
-	switch {
-	case c == '-':
+	switch c {
+	case '-':
 		t.state = sInCommentLike
 		t.currentSeq = seqCommentEnd
 		t.sequenceIndex = 0
 		t.sectionStart = t.index + 1
-	case c == '>':
+	case '>':
 		t.cbs.oncomment(t.sectionStart, t.index, 0)
 		t.state = sText
 		t.sectionStart = t.index + 1
@@ -628,10 +630,7 @@ func (t *tokenizer) handleTrailingData() {
 		if t.currentSeq == seqCdataEnd {
 			t.cbs.oncomment(t.sectionStart-len(seqCdata)-1, end, 0)
 		} else {
-			offset := t.sequenceIndex
-			if offset > len(seqCommentEnd)-1 {
-				offset = len(seqCommentEnd) - 1
-			}
+			offset := min(t.sequenceIndex, len(seqCommentEnd)-1)
 			t.cbs.oncomment(t.sectionStart, end, offset)
 		}
 		return
@@ -647,6 +646,7 @@ func (t *tokenizer) handleTrailingData() {
 		return
 	case sInDeclaration:
 		return
+	default:
 	}
 	if t.sectionStart >= end {
 		return

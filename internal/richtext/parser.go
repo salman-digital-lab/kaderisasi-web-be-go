@@ -1,6 +1,9 @@
 package richtext
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // This file ports htmlparser2 12's Parser in HTML mode (lower-cased tag and
 // attribute names, no self-closing recognition outside foreign content).
@@ -135,10 +138,8 @@ func (p *parser) readTagName(start, end int) string {
 	}
 	if len(p.foreign) > 1 {
 		if adjusted, ok := svgTagNameAdjustments[name]; ok {
-			for _, open := range p.stack {
-				if open == adjusted {
-					return adjusted
-				}
+			if slices.Contains(p.stack, adjusted) {
+				return adjusted
 			}
 		}
 	}
@@ -153,11 +154,9 @@ func (p *parser) onopentagname(start, end int) { p.emitOpenTag(p.readTagName(sta
 func (p *parser) emitOpenTag(name string) {
 	p.tagname = name
 	if name == "form" {
-		for _, open := range p.stack {
-			if open == "form" {
-				p.tagname = ""
-				return
-			}
+		if slices.Contains(p.stack, "form") {
+			p.tagname = ""
+			return
 		}
 	}
 	if implies := openImpliesClose[name]; implies != nil {
@@ -203,7 +202,7 @@ func (p *parser) onclosetag(start, end int) {
 			}
 		}
 		if pos != -1 {
-			for i := 0; i < pos; i++ {
+			for range pos {
 				p.popElement(true)
 			}
 			p.popElement(false)

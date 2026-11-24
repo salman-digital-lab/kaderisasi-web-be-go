@@ -14,13 +14,17 @@ import (
 // ErrInvalidImage is InvalidProfileImageError.
 var ErrInvalidImage = errors.New("INVALID_PICTURE")
 
-var startup sync.Once
+var (
+	startup    sync.Once
+	errStartup error
+)
 
-func start() {
+func start() error {
 	startup.Do(func() {
 		vips.LoggingSettings(nil, vips.LogLevelError)
-		vips.Startup(&vips.Config{ConcurrencyLevel: 2})
+		errStartup = vips.Startup(&vips.Config{ConcurrencyLevel: 2})
 	})
+	return errStartup
 }
 
 // Format is a sharp output format.
@@ -55,7 +59,6 @@ func Optimize(data []byte, o Options) ([]byte, error) {
 	return out, err
 }
 
-// OptimizeWithSize also reports the output dimensions.
 func OptimizeWithSize(data []byte, o Options) ([]byte, int, int, error) {
 	out, w, h, err := optimize(data, o)
 	if err != nil {
@@ -65,7 +68,9 @@ func OptimizeWithSize(data []byte, o Options) ([]byte, int, int, error) {
 }
 
 func optimize(data []byte, o Options) ([]byte, int, int, error) {
-	start()
+	if err := start(); err != nil {
+		return nil, 0, 0, err
+	}
 	img, err := vips.NewImageFromBuffer(data)
 	if err != nil {
 		return nil, 0, 0, ErrInvalidImage

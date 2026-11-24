@@ -37,14 +37,12 @@ func Registration(r dbgen.ActivityRegistration, zone *time.Location) Object {
 		"created_at", DateTime(r.CreatedAt, zone), "updated_at", DateTime(r.UpdatedAt, zone), "guest_data", jsonb(r.GuestData))
 }
 
-// Achievement serializes the Achievement model.
 func Achievement(a dbgen.Achievement, zone *time.Location) Object {
 	return KV("id", a.ID, "user_id", a.UserID, "name", a.Name, "description", a.Description, "achievement_date", LucidDate(a.AchievementDate),
 		"type", a.Type, "score", a.Score, "proof", a.Proof, "is_proof_deleted", a.IsProofDeleted, "status", a.Status, "remark", a.Remark,
 		"approver_id", a.ApproverID, "approved_at", LucidDate(a.ApprovedAt), "created_at", DateTime(a.CreatedAt, zone), "updated_at", DateTime(a.UpdatedAt, zone))
 }
 
-// RuangCurhat serializes the RuangCurhat model.
 func RuangCurhat(r dbgen.RuangCurhat, zone *time.Location) Object {
 	return KV("id", r.ID, "user_id", r.UserID, "problem_ownership", r.ProblemOwnership, "owner_name", r.OwnerName, "problem_category", r.ProblemCategory,
 		"problem_description", r.ProblemDescription, "handling_technic", r.HandlingTechnic, "counselor_gender", r.CounselorGender,
@@ -71,7 +69,6 @@ func (o Object) Set(key string, value any) Object {
 	return append(o, Pair{key, value})
 }
 
-// Get returns a key's value.
 func (o Object) Get(key string) (any, bool) {
 	for _, p := range o {
 		if p.Key == key {

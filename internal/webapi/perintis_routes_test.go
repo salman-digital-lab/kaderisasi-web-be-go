@@ -49,7 +49,7 @@ func TestGoogleLoginRefusesUnlistedRedirect(t *testing.T) {
 	s.Google = &google.Client{ClientID: "id", ClientSecret: "secret", RedirectURI: "https://web.test/callback"}
 	s.Config.GoogleExtraRedirectURIs = []string{"https://perintis.test/masuk/google"}
 	body := `{"code":"c","codeVerifier":"` + strings.Repeat("v", 43) + `","nonce":"` + strings.Repeat("n", 32) + `","redirectUri":"https://evil.test/cb"}`
-	req := httptest.NewRequest("POST", "/v2/auth/google", strings.NewReader(body))
+	req := httptest.NewRequest(http.MethodPost, "/v2/auth/google", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)

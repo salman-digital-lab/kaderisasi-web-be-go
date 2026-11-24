@@ -32,8 +32,7 @@ func rawSegment(r *http.Request, index int) string {
 // knexError is the message of an error raised while running a knex query:
 // the SQL with its $n placeholders, " - ", then PostgreSQL's message.
 func knexError(sql string, err error) error {
-	var pg *pgconn.PgError
-	if errors.As(err, &pg) {
+	if pg, ok := errors.AsType[*pgconn.PgError](err); ok {
 		return &dbError{sql + " - " + pg.Message, pg}
 	}
 	return err

@@ -61,9 +61,9 @@ func historyYear(rules ...vine.Rule) vine.Num {
 	return n
 }
 
-func trimmed(min int) vine.Str {
-	s := vine.Str{Trim: true, MinLength: min}
-	if min == 0 {
+func trimmed(minLength int) vine.Str {
+	s := vine.Str{Trim: true, MinLength: minLength}
+	if minLength == 0 {
 		s.Optional = true
 	}
 	return s

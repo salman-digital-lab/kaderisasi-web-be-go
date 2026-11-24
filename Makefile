@@ -1,4 +1,4 @@
-.PHONY: build run check test-unit test-contract sqlc
+.PHONY: build run lint lint-fix check test-unit test-contract sqlc
 
 build:
 	mkdir -p bin
@@ -7,9 +7,17 @@ build:
 run:
 	node scripts/run.mjs
 
+lint:
+	golangci-lint run ./...
+
+lint-fix:
+	golangci-lint run --fix ./...
+
 check:
 	test -z "$$(gofmt -l cmd internal)"
 	go vet ./...
+	go vet -tags=integration ./...
+	golangci-lint run ./...
 	go build ./...
 	go mod verify
 	rm -rf .artifacts/dbgen && mkdir -p .artifacts && cp -R internal/dbgen .artifacts/dbgen && sqlc generate && diff -r .artifacts/dbgen internal/dbgen

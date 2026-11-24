@@ -27,7 +27,6 @@ func (e *RequestError) Error() string { return e.Message }
 
 func fail(status int, message string) error { return &RequestError{status, message} }
 
-// Schema parses a form's form_schema.
 func Schema(f dbgen.CustomForm) js.Value {
 	v, err := js.Parse(f.FormSchema)
 	if err != nil {
@@ -159,10 +158,8 @@ func CreateSession(ctx context.Context, q *dbgen.Queries, f dbgen.CustomForm, us
 	return token, hash, err
 }
 
-// ParseUUID is a uuid column value.
 func ParseUUID(s string) pgtype.UUID { return pgUUID(s) }
 
-// UUIDString formats a uuid column value.
 func UUIDString(u pgtype.UUID) string {
 	b := u.Bytes
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[:4], b[4:6], b[6:8], b[8:10], b[10:])
@@ -318,13 +315,11 @@ func Claim(ctx context.Context, q *dbgen.Queries, f dbgen.CustomForm, token *str
 			before, _ = previous.Get(key.String)
 		}
 		var retained, fresh []pgtype.UUID
-		var freshIDs []string
 		for _, id := range ids.Items {
 			if contains(before, id.String) {
 				retained = append(retained, pgUUID(id.String))
 			} else {
 				fresh = append(fresh, pgUUID(id.String))
-				freshIDs = append(freshIDs, id.String)
 			}
 		}
 		if len(retained) > 0 {

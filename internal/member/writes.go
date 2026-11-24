@@ -77,8 +77,7 @@ func update(ctx context.Context, db dbgen.DBTX, table string, types map[string]s
 	args = append(args, id)
 	where := `"id" = $` + strconv.Itoa(len(args))
 	_, err := db.Exec(ctx, `UPDATE `+table+` SET `+strings.Join(sets, ", ")+` WHERE `+where, args...)
-	var pg *pgconn.PgError
-	if errors.As(err, &pg) {
+	if pg, ok := errors.AsType[*pgconn.PgError](err); ok {
 		return errors.New(`update "` + table + `" set ` + strings.Join(knexSets, ", ") + ` where ` + where + ` - ` + pg.Message)
 	}
 	return err

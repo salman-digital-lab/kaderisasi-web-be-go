@@ -1,6 +1,7 @@
 package forms
 
 import (
+	"maps"
 	"math"
 	"regexp"
 	"strconv"
@@ -234,20 +235,20 @@ func fieldRules(field, v js.Value) string {
 		return r, ok
 	}
 	if n, isNumber := number(v); isNumber {
-		if min, ok := compare("min"); ok && lessThan(n, min) {
-			return or("Nilai minimum " + name + " adalah " + jsTemplate(min) + ".")
+		if lower, ok := compare("min"); ok && lessThan(n, lower) {
+			return or("Nilai minimum " + name + " adalah " + jsTemplate(lower) + ".")
 		}
-		if max, ok := compare("max"); ok && greaterThan(n, max) {
-			return or("Nilai maksimum " + name + " adalah " + jsTemplate(max) + ".")
+		if upper, ok := compare("max"); ok && greaterThan(n, upper) {
+			return or("Nilai maksimum " + name + " adalah " + jsTemplate(upper) + ".")
 		}
 	}
 	if v.Kind == 's' {
 		length := float64(units(v.String))
-		if min, ok := compare("minLength"); ok && lessThan(length, min) {
-			return or(name + " minimal " + jsTemplate(min) + " karakter.")
+		if shortest, ok := compare("minLength"); ok && lessThan(length, shortest) {
+			return or(name + " minimal " + jsTemplate(shortest) + " karakter.")
 		}
-		if max, ok := compare("maxLength"); ok && greaterThan(length, max) {
-			return or(name + " maksimal " + jsTemplate(max) + " karakter.")
+		if longest, ok := compare("maxLength"); ok && greaterThan(length, longest) {
+			return or(name + " maksimal " + jsTemplate(longest) + " karakter.")
 		}
 		if pattern, ok := compare("pattern"); ok && truthy(pattern) {
 			re, err := regexp2.Compile(String(pattern), regexp2.ECMAScript)
@@ -391,19 +392,15 @@ func StandaloneSchema(schema js.Value) js.Value {
 	renamed := js.Value{Kind: 'a', Items: make([]js.Value, len(sections.Items))}
 	for i, section := range sections.Items {
 		if name, _ := get(section, "section_name"); name.Kind == 's' && name.String == "profile_data" {
-			copy := js.Value{Kind: 'o', Keys: section.Keys, Fields: map[string]js.Value{}}
-			for k, v := range section.Fields {
-				copy.Fields[k] = v
-			}
-			copy.Fields["section_name"] = js.Value{Kind: 's', String: "Data diri"}
-			section = copy
+			relabelled := js.Value{Kind: 'o', Keys: section.Keys, Fields: map[string]js.Value{}}
+			maps.Copy(relabelled.Fields, section.Fields)
+			relabelled.Fields["section_name"] = js.Value{Kind: 's', String: "Data diri"}
+			section = relabelled
 		}
 		renamed.Items[i] = section
 	}
 	out := js.Value{Kind: 'o', Keys: schema.Keys, Fields: map[string]js.Value{}}
-	for k, v := range schema.Fields {
-		out.Fields[k] = v
-	}
+	maps.Copy(out.Fields, schema.Fields)
 	out.Fields["fields"] = renamed
 	return out
 }

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"maps"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -32,6 +33,7 @@ type fakeGoogle struct {
 }
 
 func newFakeGoogle(t *testing.T) *fakeGoogle {
+	t.Helper()
 	key, _ := rsa.GenerateKey(rand.Reader, 2048)
 	template := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "fake"}, NotBefore: now.Add(-time.Hour), NotAfter: now.Add(time.Hour)}
 	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
@@ -52,7 +54,7 @@ func newFakeGoogle(t *testing.T) *fakeGoogle {
 			f.form[k] = r.PostForm.Get(k)
 		}
 		if r.PostForm.Get("code") == "bad" {
-			w.WriteHeader(400)
+			w.WriteHeader(http.StatusBadRequest)
 			_, _ = w.Write([]byte(`{"error":"invalid_grant"}`))
 			return
 		}
@@ -129,12 +131,12 @@ func TestVerifyCode(t *testing.T) {
 		f.idToken = r.token
 		_, err := c.VerifyCode(context.Background(), r.code, "v", nonce)
 		var refused *LoginError
-		switch {
-		case r.want == "ok":
+		switch r.want {
+		case "ok":
 			if err != nil {
 				t.Errorf("%s: %v", name, err)
 			}
-		case r.want == "":
+		case "":
 			if err == nil || errors.As(err, &refused) {
 				t.Errorf("%s: got %v, want a plain failure", name, err)
 			}
@@ -151,9 +153,7 @@ func TestReadIdentityName(t *testing.T) {
 	base := map[string]any{"sub": "1", "email": "a@gmail.com", "email_verified": true, "nonce": nonce}
 	for name, want := range map[any]string{nil: "a", "": "a", "   ": "a", strings.Repeat("é", 300): strings.Repeat("é", 255)} {
 		c := map[string]any{}
-		for k, v := range base {
-			c[k] = v
-		}
+		maps.Copy(c, base)
 		if name != nil {
 			c["name"] = name
 		}

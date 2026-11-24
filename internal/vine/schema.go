@@ -89,7 +89,6 @@ type Arr struct {
 	Of Schema
 }
 
-// Prop is one property of an Obj.
 type Prop struct {
 	Name   string
 	Schema Schema

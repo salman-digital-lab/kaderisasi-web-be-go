@@ -15,6 +15,7 @@ import (
 )
 
 func zipOf(t *testing.T, entries ...[2]string) []byte {
+	t.Helper()
 	var b bytes.Buffer
 	w := zip.NewWriter(&b)
 	for _, e := range entries {
@@ -30,6 +31,7 @@ func zipOf(t *testing.T, entries ...[2]string) []byte {
 }
 
 func samples(t *testing.T) map[string][]byte {
+	t.Helper()
 	img := image.NewRGBA(image.Rect(0, 0, 4, 4))
 	img.Set(1, 1, color.RGBA{255, 0, 0, 255})
 	var p, j, g bytes.Buffer

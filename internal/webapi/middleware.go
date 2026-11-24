@@ -2,14 +2,13 @@ package webapi
 
 import (
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
 	"strings"
 	"time"
 )
-
-type requestIDKey struct{}
 
 var requestIDPattern = regexp.MustCompile(`^[A-Za-z0-9._:-]+$`)
 
@@ -66,7 +65,7 @@ func (s *Server) observe(next http.Handler) http.Handler {
 		r = r.WithContext(contextWithObservation(r.Context(), observed))
 		defer func() {
 			if recovered := recover(); recovered != nil {
-				if recovered == http.ErrAbortHandler {
+				if err, ok := recovered.(error); ok && errors.Is(err, http.ErrAbortHandler) {
 					panic(recovered)
 				}
 				s.logger().Error("request panic", "request_id", id, "path", r.URL.Path, "panic", fmt.Sprint(recovered))
@@ -95,10 +94,6 @@ func (s *Server) observe(next http.Handler) http.Handler {
 		}()
 		next.ServeHTTP(&recorder{w, observed}, r)
 	})
-}
-
-func isPreflight(r *http.Request) bool {
-	return r.Method == http.MethodOptions && r.Header.Get("Origin") != ""
 }
 
 // corsMethods and corsMaxAge mirror kaderisasi-web-be/config/cors.ts

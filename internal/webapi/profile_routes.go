@@ -279,8 +279,7 @@ func (s *Server) uploadPicture(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	payload, err := vine.ValidateObject(validators.Image, body)
-	var invalid *vine.Error
-	if errors.As(err, &invalid) {
+	if invalid, ok := errors.AsType[*vine.Error](err); ok {
 		validationErrors(w, invalid) // validateUsing runs before the try block
 		return
 	}

@@ -60,7 +60,6 @@ func (s *Server) registerPerintis() {
 		return service.MenteeProfile(r.Context(), user, mentee)
 	}))
 
-	// mentee: lapbul
 	s.mux.Handle("GET /v2/perintis/me/journals", auth(func(_ http.ResponseWriter, r *http.Request, user int32) (any, error) {
 		return service.MyJournals(r.Context(), user)
 	}))
@@ -92,7 +91,6 @@ func (s *Server) registerPerintis() {
 		return ok, service.ReadResponse(r.Context(), user, month(r))
 	}))
 
-	// mentor
 	s.mux.Handle("GET /v2/perintis/mentor/dashboard", auth(func(_ http.ResponseWriter, r *http.Request, user int32) (any, error) {
 		return service.MentorDashboard(r.Context(), user, r.URL.Query().Get("month"))
 	}))
@@ -128,7 +126,6 @@ func (s *Server) registerPerintis() {
 		return service.HandleFlag(r.Context(), user, journal, in.Note)
 	}))
 
-	// laporan mentoring
 	s.mux.Handle("GET /v2/perintis/reports/me", auth(func(_ http.ResponseWriter, r *http.Request, user int32) (any, error) {
 		return service.MyReports(r.Context(), user)
 	}))
@@ -172,7 +169,6 @@ func (s *Server) registerPerintis() {
 		return nil, nil
 	}))
 
-	// koordinator
 	s.mux.Handle("GET /v2/perintis/coordinator/overview", auth(func(_ http.ResponseWriter, r *http.Request, user int32) (any, error) {
 		return service.CoordinatorOverview(r.Context(), user, r.URL.Query().Get("month"))
 	}))
@@ -200,7 +196,7 @@ func (s *Server) perintisClock() func() time.Time {
 		s.logger().Warn("ignoring invalid PERINTIS_CLOCK")
 		return s.now
 	}
-	offset := start.Sub(time.Now())
+	offset := time.Until(start)
 	return func() time.Time { return s.now().Add(offset) }
 }
 
@@ -219,8 +215,7 @@ func decodePerintis(r *http.Request, into any, limit int64) error {
 }
 
 func (s *Server) perintisFailure(w http.ResponseWriter, err error) {
-	var failure *perintis.Error
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*perintis.Error](err); ok {
 		writeJSON(w, failure.Status, message{failure.Message})
 		return
 	}

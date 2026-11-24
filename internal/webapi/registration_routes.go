@@ -182,8 +182,7 @@ func validationFailure(w http.ResponseWriter, err *vine.Error) {
 
 // formFailure answers a FormRequestError, or the generic catch.
 func formFailure(w http.ResponseWriter, err error) {
-	var request *forms.RequestError
-	if errors.As(err, &request) {
+	if request, ok := errors.AsType[*forms.RequestError](err); ok {
 		writeJSON(w, request.Status, message{request.Message})
 		return
 	}
@@ -228,8 +227,7 @@ func (s *Server) guestRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	payload, err := vine.ValidateObject(validators.GuestActivityRegistration, body)
-	var invalid *vine.Error
-	if errors.As(err, &invalid) {
+	if invalid, ok := errors.AsType[*vine.Error](err); ok {
 		validationFailure(w, invalid)
 		return
 	}
@@ -317,8 +315,7 @@ func (s *Server) questionnaireEdit(w http.ResponseWriter, r *http.Request) {
 	}
 	user := learner(r)
 	payload, err := vine.ValidateObject(validators.ActivityRegistration, body)
-	var invalid *vine.Error
-	if errors.As(err, &invalid) {
+	if invalid, ok := errors.AsType[*vine.Error](err); ok {
 		validationFailure(w, invalid)
 		return
 	}
@@ -406,8 +403,6 @@ func (s *Server) questionnaireEdit(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, member.KV("message", "UPDATE_DATA_SUCCESS", "data", updated))
 }
-
-// --- clubs ----------------------------------------------------------------
 
 // clubFind is Club.find(params.id).
 func clubFind(ctx context.Context, q *dbgen.Queries, id string) (*dbgen.Club, error) {
