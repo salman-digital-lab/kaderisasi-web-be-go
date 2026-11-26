@@ -80,6 +80,32 @@ func guestAllowed(a dbgen.Activity) bool {
 // GuestRegistrationAllowed is the guest check of guestRegister.
 func GuestRegistrationAllowed(a dbgen.Activity) bool { return guestAllowed(a) }
 
+// LevelMet mirrors the member site's "Persyaratan jenjang" notice: a profile
+// without a level counts as level 0.
+func LevelMet(minimum, level *int32) bool {
+	if minimum == nil || *minimum <= 0 {
+		return true
+	}
+	return level != nil && *level >= *minimum
+}
+
+// RequireLevel has no Adonis counterpart: web-be relied on the frontend hiding
+// the register button, so a direct request could register below
+// activities.minimum_level.
+func RequireLevel(ctx context.Context, q *dbgen.Queries, a dbgen.Activity, userID int32) error {
+	if LevelMet(a.MinimumLevel, nil) {
+		return nil
+	}
+	profile, err := q.CourseLevel(ctx, userID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if err != nil || !LevelMet(a.MinimumLevel, profile.Level) {
+		return fail(403, "MINIMUM_LEVEL_NOT_MET")
+	}
+	return nil
+}
+
 func featureID(f dbgen.CustomForm) string {
 	if f.FeatureID == nil {
 		return "0"
@@ -113,6 +139,11 @@ func RequireOpen(ctx context.Context, q *dbgen.Queries, f dbgen.CustomForm, user
 		}
 		if userID == nil && !guestAllowed(a) {
 			return fail(403, "GUEST_REGISTRATION_NOT_ALLOWED")
+		}
+		if userID != nil {
+			if err := RequireLevel(ctx, q, a, *userID); err != nil {
+				return err
+			}
 		}
 	case "club_registration":
 		if userID == nil {

@@ -131,6 +131,15 @@ The code exchange and ID-token checks are unit-tested against a fake Google
   blank is still accepted. The mirrored schemas and `forms.Validate` are unchanged, so the
   differential unit tests still compare like for like; `make test-contract` will differ
   from Adonis only for payloads with an institution-less entry.
+- **Activity registration enforces `activities.minimum_level`.** Adonis never checked it;
+  only the activity page hid the register button. For a logged-in member whose
+  `profiles.level` is below the activity's minimum (a missing level counts as 0), Go
+  answers `403 MINIMUM_LEVEL_NOT_MET` on `POST /v2/custom-forms/register` and on the
+  activity form's session and upload routes (`forms.RequireLevel`). Guests are exempt:
+  they have no level, and guest registration is opt-in per activity. So that the form
+  page can turn the member away up front, `GET /v2/custom-forms/by-feature` adds
+  `minimum_level` to `data` for `activity_registration` (not for `view=success`).
+  `make test-contract` differs from Adonis on that extra key and for under-level members.
 - **Institutions come from the universities list.** Adonis stored any text. Go accepts an
   institution only when it is a `universities.name`, or a name the member's stored profile
   already holds for a non-school entry (so profiles saved earlier stay editable). SMA/SMK

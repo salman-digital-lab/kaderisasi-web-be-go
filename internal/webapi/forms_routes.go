@@ -92,8 +92,8 @@ func (s *Server) formByFeature(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := dbgen.New(s.Pool)
+	var activity *dbgen.Activity
 	if featureType == "activity_registration" {
-		var activity *dbgen.Activity
 		if featureID != "" {
 			a, err := q.ActivityByID(r.Context(), featureID)
 			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
@@ -154,6 +154,11 @@ func (s *Server) formByFeature(w http.ResponseWriter, r *http.Request) {
 		"form_schema", member.JSONB(form.FormSchema), "is_active", form.IsActive, "created_at", member.DateTime(form.CreatedAt, zone),
 		"updated_at", member.DateTime(form.UpdatedAt, zone), "feature_type", form.FeatureType, "post_submission_info", info,
 		"schema_hash", forms.SchemaHash(forms.Schema(form)))
+	if activity != nil {
+		// Not in web-be's response: the form page needs it to turn away a member
+		// below the level before they fill the form in.
+		data = append(data, member.Pair{Key: "minimum_level", Value: activity.MinimumLevel})
+	}
 	writeJSON(w, http.StatusOK, member.KV("message", "GET_DATA_SUCCESS", "data", data))
 }
 
@@ -229,6 +234,9 @@ func (s *Server) registerActivityForm(w http.ResponseWriter, r *http.Request, us
 		if err != nil || !forms.ActivityOpen(a, now) {
 			writeJSON(w, http.StatusBadRequest, message{"REGISTRATION_CLOSED"})
 			return errHandled
+		}
+		if err := forms.RequireLevel(r.Context(), q, a, user.ID); err != nil {
+			return err
 		}
 		form, err := activeForm(r.Context(), q, "activity_registration", a.ID)
 		if err != nil {

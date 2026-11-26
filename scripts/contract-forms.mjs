@@ -114,8 +114,16 @@ function normalize(v, key) {
 }
 const normalizeText = (t) => t.replace(/"(\d{4}-\d{2}-\d{2}T[^"]+)"/g, (m, v) => (Date.now() - Date.parse(v) < 864e5 * 2 && Date.parse(v) <= Date.now() + 6e4 ? '"<now>"' : m))
   .replace(/"token":"[a-f0-9]{64}"/g, '"token":"<token>"').replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, '<uuid>')
-  .replace(/("mime_type":"image\/webp","size":)\d+/g, '$1"<webp size>"');
-const comparison = new Comparison(ports, { headers: ['cache-control'], normalize: (v) => normalize(v), normalizeText });
+  .replace(/("mime_type":"image\/webp","size":)\d+/g, '$1"<webp size>"')
+  .replace(/("schema_hash":"[a-f0-9]+"),"minimum_level":(\d+|null)/, '$1');
+// Go alone adds data.minimum_level to an activity form's by-feature response
+// (docs/MIGRATION.md, deliberate deviations).
+const withoutFormLevel = (v) => {
+  if (v?.data?.feature_type !== 'activity_registration' || !('schema_hash' in v.data)) return v;
+  const { minimum_level: _level, ...data } = v.data;
+  return { ...v, data };
+};
+const comparison = new Comparison(ports, { headers: ['cache-control'], normalize: (v, target) => normalize(target === 'go' ? withoutFormLevel(v) : v), normalizeText });
 
 const s3 = { adonis: await fakeS3(), go: await fakeS3() };
 const drive = { DRIVE_DISK: 'minio', DRIVE_REGION: 'us-east-1', DRIVE_BUCKET: 'contract', DRIVE_ACCESS_KEY_ID: 'x', DRIVE_SECRET_ACCESS_KEY: 'x' };
