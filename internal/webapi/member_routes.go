@@ -409,6 +409,9 @@ func (s *Server) submitMember(w http.ResponseWriter, r *http.Request) {
 		err = validators.EducationInstitutions(payload)
 	}
 	if err == nil {
+		err = validators.ProfileLengths(payload)
+	}
+	if err == nil {
 		err = s.unlistedProfileInstitutions(r.Context(), payload, nil)
 	}
 	if invalid, ok := errors.AsType[*vine.Error](err); ok {

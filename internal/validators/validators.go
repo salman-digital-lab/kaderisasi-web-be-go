@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"time"
+	"unicode/utf8"
 
 	"kaderisasi/web/internal/js"
 	"kaderisasi/web/internal/vine"
@@ -94,6 +95,39 @@ func EducationInstitutions(payload js.Value) error {
 		}
 		issues = append(issues, vine.Issue{Message: "The institution field must be defined", Rule: "required",
 			Field: "education_history." + strconv.Itoa(i) + ".institution"})
+	}
+	if len(issues) > 0 {
+		return &vine.Error{Issues: issues}
+	}
+	return nil
+}
+
+// profileColumnLimits are the varchar lengths of the profiles columns a
+// member writes directly.
+var profileColumnLimits = []struct {
+	field string
+	max   int
+}{
+	{"name", 255}, {"personal_id", 50}, {"whatsapp", 35}, {"line", 50}, {"instagram", 50},
+	{"tiktok", 50}, {"linkedin", 255}, {"country", 100},
+}
+
+// ProfileLengths rejects a validated payload with a string longer than its
+// profiles column. The retired web-be had no such rule and let PostgreSQL
+// fail the write (500 GENERAL_ERROR), so it is applied after the mirrored
+// schemas rather than inside them. Lengths are counted in characters, as
+// varchar(n) does.
+func ProfileLengths(payload js.Value) error {
+	var issues []vine.Issue
+	for _, limit := range profileColumnLimits {
+		value, ok := payload.Get(limit.field)
+		if !ok || value.Kind != 's' || utf8.RuneCountInString(value.String) <= limit.max {
+			continue
+		}
+		issues = append(issues, vine.Issue{
+			Message: "The " + limit.field + " field must not be greater than " + strconv.Itoa(limit.max) + " characters",
+			Rule:    "maxLength", Field: limit.field, Meta: map[string]any{"max": limit.max},
+		})
 	}
 	if len(issues) > 0 {
 		return &vine.Error{Issues: issues}

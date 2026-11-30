@@ -113,6 +113,9 @@ func (s *Server) updateProfile(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		err = validators.EducationInstitutions(payload)
 	}
+	if err == nil {
+		err = validators.ProfileLengths(payload)
+	}
 	if err != nil {
 		failure(w, err)
 		return

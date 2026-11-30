@@ -131,6 +131,15 @@ The code exchange and ID-token checks are unit-tested against a fake Google
   blank is still accepted. The mirrored schemas and `forms.Validate` are unchanged, so the
   differential unit tests still compare like for like; `make test-contract` will differ
   from Adonis only for payloads with an institution-less entry.
+- **Profile strings are checked against their column lengths.** Adonis had no length rule,
+  so a value longer than its `profiles` varchar column (for example a pasted Instagram
+  profile link in `instagram`, 50 characters) failed in PostgreSQL and came back as
+  `500 GENERAL_ERROR`. Go rejects it before the write on `PUT /v2/profiles` and
+  `members/submit` with a Vine-style `maxLength` issue (same status and body shape as the
+  other validation issues there; `message` is "The instagram field must not be greater
+  than 50 characters"), from `validators.ProfileLengths`. Limits: `name` and `linkedin`
+  255, `country` 100, `personal_id`, `line`, `instagram` and `tiktok` 50, `whatsapp` 35.
+  The mirrored schemas are unchanged.
 - **Activity registration enforces `activities.minimum_level`.** Adonis never checked it;
   only the activity page hid the register button. For a logged-in member whose
   `profiles.level` is below the activity's minimum (a missing level counts as 0), Go
